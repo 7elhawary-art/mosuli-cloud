@@ -269,7 +269,7 @@ const clsL=k=>({new:L('عميل جديد','New'),regular:L('عميل منتظم'
 /* ---------- stock operations ---------- */
 function consumeOil(name,qty){const f=fifo(name,qty);if(f.short>1e-9)return null;f.alloc.forEach(a=>a.lot.remaining-=a.qty);return f.alloc.map(a=>({type:'oil',id:a.lot.id,qty:a.qty}))}
 function fulfilOrder(o,newStatus){
- const want=FUL.includes(newStatus);
+ const want=FUL.includes(newStatus)||(o.source==='store'&&!['Cancelled','Returned'].includes(newStatus));
  if(want&&!o.stockDeducted){
   for(const i of o.items){const p=byId(db.products,i.product);if(!p)return L('منتج غير موجود','Product missing');if(((p.stock||{})[i.size]||0)<i.qty)return L('مخزون غير كافٍ للمنتج: ','Not enough stock for: ')+prodName(p)+' '+i.size+'ml'}
   o.items.forEach(i=>{const p=byId(db.products,i.product);p.stock[i.size]-=i.qty;i.cost=(p.cost||{})[i.size]??null;txLog('prod',p.id,prodName(p)+' '+i.size+'ml','sale',-i.qty,'pcs',o.no)});
@@ -670,7 +670,7 @@ A.saveOrder=()=>{orderCollect();const O=UI.o;
  O.discount=disc;const tot=orderTotal(O);
  if(O.payStatus==='paid')O.paid=tot;else if(O.payStatus==='unpaid')O.paid=0;else if(!(O.paid>0&&O.paid<tot))return err(L('المدفوع الجزئي يجب أن يكون بين 0 والإجمالي','Partial amount must be between 0 and the total'));
  const id=UI.oid;let o=id?byId(db.orders,id):null;
- const e=withRollback(()=>{let t=id?byId(db.orders,id):null;if(t){if(t.stockDeducted)fulfilOrder(t,'New');Object.assign(t,{customer:O.customer,date:O.date,items:O.items.map(i=>({product:i.product,size:+i.size,qty:i.qty,price:i.price,cost:null})),discount:O.discount,shipping:O.shipping,method:O.method,payStatus:O.payStatus,paid:O.paid,notes:O.notes,code:O.code});const er=fulfilOrder(t,O.status);if(!er)t.status=O.status;return er}
+ const e=withRollback(()=>{let t=id?byId(db.orders,id):null;if(t){if(t.stockDeducted)fulfilOrder(t,'Returned');Object.assign(t,{customer:O.customer,date:O.date,items:O.items.map(i=>({product:i.product,size:+i.size,qty:i.qty,price:i.price,cost:null})),discount:O.discount,shipping:O.shipping,method:O.method,payStatus:O.payStatus,paid:O.paid,notes:O.notes,code:O.code});const er=fulfilOrder(t,O.status);if(!er)t.status=O.status;return er}
   db.seq.order++;t={id:uid(),no:'ORD-'+String(db.seq.order).padStart(4,'0'),customer:O.customer,date:O.date,items:O.items.map(i=>({product:i.product,size:+i.size,qty:i.qty,price:i.price,cost:null})),discount:O.discount,shipping:O.shipping,method:O.method,payStatus:O.payStatus,paid:O.paid,status:'New',notes:O.notes,code:O.code,stockDeducted:false};db.orders.push(t);const er=fulfilOrder(t,O.status);if(!er)t.status=O.status;return er});
  if(e){if(!id)db.seq.order--;return err(e)}
  log('order save',(byId(db.orders,id)||db.orders[db.orders.length-1]).no);save();closeModal();render()};
@@ -868,8 +868,17 @@ function mergeRow(r){const k=r.collection+'/'+r.id;if(r.updated_at>lastSeen)last
  if(r.deleted){const i=arr.findIndex(x=>x.id===r.id);if(i<0)return false;arr.splice(i,1);delete snap[k];return true}
  const s=JSON.stringify(r.data);if(snap[k]===s)return false;
  cmeta[k]=r.data._c||0;const x={...r.data};delete x._c;const i=arr.findIndex(y=>y.id===r.id);
- if(i>=0)arr[i]=x;else{if(r.collection==='tx'||r.collection==='audit')arr.unshift(x);else arr.push(x)}
+ if(i>=0)arr[i]=x;else{if(r.collection==='tx'||r.collection==='audit')arr.unshift(x);else{arr.push(x);if(r.collection==='orders'&&x.source==='store'&&x.status==='New')newOrderAlert(x,1)}}
  snap[k]=s;return true}
+/* new store order alert (in-app: sound + vibration + banner + browser notification when allowed) */
+function newOrderAlert(o,n){try{if(!session||!(session.role==='admin'||(session.perms||[]).includes('orders')))return;
+ const ar=(typeof lang==='undefined'||lang==='ar');const msg=o?(ar?'🔔 طلب جديد من المتجر '+o.no+' · '+(typeof money==='function'?money(orderTotal(o)):''):'🔔 New store order '+o.no):(ar?'🔔 عندك '+n+' طلب جديد من المتجر ينتظر المراجعة':'🔔 '+n+' new store order(s) waiting');
+ try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C();[0,0.22,0.44].forEach((d,i)=>{const os=c.createOscillator(),g=c.createGain();os.frequency.value=[784,988,1318][i];os.connect(g);g.connect(c.destination);g.gain.setValueAtTime(0.0001,c.currentTime+d);g.gain.exponentialRampToValueAtTime(0.35,c.currentTime+d+0.03);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+d+0.4);os.start(c.currentTime+d);os.stop(c.currentTime+d+0.45)})}}catch(e){}
+ try{navigator.vibrate&&navigator.vibrate([300,150,300,150,500])}catch(e){}
+ toast(msg);document.title='(🔔) MOSULI';setTimeout(()=>{document.title='MOSULI'},15000);
+ try{if(window.Notification&&Notification.permission==='granted')new Notification(ar?'طلب جديد من المتجر':'New store order',{body:msg})}catch(e){}
+ }catch(e){}}
+document.addEventListener('click',()=>{try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}},{once:true});
 function softRender(){const a=document.activeElement;if($('#modal')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))return;render()}
 async function poll(){if(!session||pushing)return;try{if(session.role!=='admin'){const{data:me}=await SB.from('profiles').select('*').eq('id',session.id).single();if(me){if(!me.approved||me.role==='admin'||JSON.stringify(me.perms||[])!==JSON.stringify(session.perms||[])){await enter();return}}}if(session.role==='admin'){const n=profiles.length;await loadProfiles();if(profiles.length!==n&&route()==='settings')softRender()}const{data,error}=await SB.from('records').select('*').gt('updated_at',lastSeen).order('updated_at').limit(1000);if(error)return;let ch=false;(data||[]).forEach(r=>{if(mergeRow(r))ch=true});if(ch)softRender()}catch(e){}}
 function subscribe(){SB.channel('rec').on('postgres_changes',{event:'*',schema:'public',table:'records'},p=>{const r=p.new;if(r&&r.collection){if(mergeRow(r))softRender()}}).subscribe();setInterval(poll,8000)}
@@ -888,7 +897,7 @@ async function enter(){const{data:{user}}=await SB.auth.getUser();if(!user){sess
  const{data:p}=await SB.from('profiles').select('*').eq('id',user.id).single();profile=p;
  if(!p||!p.approved){session=null;document.getElementById('app').innerHTML=waitScreen();return}
  session={id:user.id,username:p.email,name:p.name||p.email,role:p.role==='admin'?'admin':'employee',perms:p.perms||[],mods:p.role==='admin'?MODS.filter(m=>m!=='settings'):(p.perms||[]).filter(m=>MODS.includes(m)&&m!=='settings'),active:true};
- await cloudLoad();session={...session};if(db.users.find(x=>x.id===user.id)){}
+ await cloudLoad();session={...session};setTimeout(()=>{try{const n=db.orders.filter(o=>o.source==='store'&&o.status==='New').length;if(n)newOrderAlert(null,n)}catch(e){}},2000);if(db.users.find(x=>x.id===user.id)){}
  if(!db.openingDone)ensureOpening();
  if(!subscribed){subscribed=true;subscribe()}
  render()}
