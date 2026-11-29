@@ -432,8 +432,8 @@ A.editProduct=id=>{const p=id?byId(db.products,id):null;const v=p?{...p,s30:p.pr
  {k:'has30',l:'30ml',t:'check'},{k:'s30',l:L('سعر 30مل','Price 30ml'),t:'number',min:0},{k:'c30',l:L('تكلفة 30مل (تتحدث من التصنيع)','Cost 30ml (updated by production)'),t:'number',min:0},
  {k:'has50',l:'50ml',t:'check'},{k:'s50',l:L('سعر 50مل','Price 50ml'),t:'number',min:0},{k:'c50',l:L('تكلفة 50مل','Cost 50ml'),t:'number',min:0},
  {k:'has100',l:'100ml',t:'check'},{k:'s100',l:L('سعر 100مل','Price 100ml'),t:'number',min:0},{k:'c100',l:L('تكلفة 100مل','Cost 100ml'),t:'number',min:0},
- {k:'status',l:L('الحالة','Status'),t:'select',opts:PST},{k:'published',l:L('نشر في المتجر الإلكتروني','Publish on the online store'),t:'check'},{k:'image',l:L('الصورة','Image'),t:'image'},{k:'desc',l:L('الوصف','Description'),t:'textarea',full:1}],
- onSave:x=>{const o={nameAr:x.nameAr,nameEn:x.nameEn,category:x.category,gender:x.gender,inspiration:x.inspiration,family:x.family,top:x.top,mid:x.mid,base:x.base,conc:x.conc,status:x.status,published:!!x.published,image:x.image,desc:x.desc,
+ {k:'status',l:L('الحالة','Status'),t:'select',opts:PST},{k:'aging',l:L('فترة التعتيق (بالشهور)','Aging period (months)'),t:'number',min:0},{k:'published',l:L('نشر في المتجر الإلكتروني','Publish on the online store'),t:'check'},{k:'image',l:L('الصورة','Image'),t:'image'},{k:'desc',l:L('الوصف','Description'),t:'textarea',full:1}],
+ onSave:x=>{const o={nameAr:x.nameAr,nameEn:x.nameEn,category:x.category,gender:x.gender,inspiration:x.inspiration,family:x.family,top:x.top,mid:x.mid,base:x.base,conc:x.conc,status:x.status,published:!!x.published,aging:x.aging,image:x.image,desc:x.desc,
   sizes:SIZES.filter(s=>x['has'+s]),prices:{30:x.s30,50:x.s50,100:x.s100},cost:{30:x.c30,50:x.c50,100:x.c100}};
   if(!o.sizes.length)return L('اختر مقاساً واحداً على الأقل','Select at least one size');
   if(p)Object.assign(p,o);else db.products.push({id:uid(),created:today(),stock:{30:0,50:0,100:0},...o});log('product',o.nameAr);save()}})};
@@ -632,7 +632,7 @@ PAGES.orders={render(){return `<div class="pagehead"><div><h1>${L('الطلبا�
   const rows=[...db.orders].filter(o=>(!q||norm(o.no+custName(o.customer)).includes(q))&&(!st||o.status===st)&&(!ps||o.payStatus===ps)).sort((a,b)=>b.date.localeCompare(a.date)||b.no.localeCompare(a.no));
   return table([{h:L('رقم الطلب','Order'),f:o=>`<b>${o.no}</b>`},{h:L('العميل','Customer'),f:o=>esc(custName(o.customer))},{h:L('التاريخ','Date'),f:o=>o.date},{h:L('الأصناف','Items'),f:o=>o.items.map(i=>esc(prodName(byId(db.products,i.product)))+' '+i.size+'ml ×'+i.qty).join('<br>')},{h:L('الإجمالي','Total'),n:1,f:o=>money(orderTotal(o))},{h:L('الدفع','Payment'),f:o=>payM(o.method)+'<br>'+badge(payS(o.payStatus),o.payStatus==='paid'?'ok':o.payStatus==='partial'?'warn':'bad')},
   {h:L('الحالة','Status'),f:o=>`<select onchange="A.setStatus('${o.id}',this.value)" style="min-width:120px">${ORD_ST.map(s=>`<option value="${s}" ${o.status===s?'selected':''}>${ordSt(s)}</option>`).join('')}</select>`},
-  {h:'',f:o=>`<button class="btn ghost sm" onclick="A.editOrder('${o.id}')">${L('تعديل','Edit')}</button> <button class="btn ghost sm" onclick="A.invoice('${o.id}')">${L('فاتورة','Invoice')}</button> <button class="btn bad sm" onclick="A.delOrder('${o.id}')">✕</button>`}],rows,L('لا توجد طلبات.','No orders.'))}};
+  {h:'',f:o=>`<button class="btn ghost sm" onclick="A.editOrder('${o.id}')">${L('تعديل','Edit')}</button> <button class="btn ghost sm" onclick="A.invoice('${o.id}')">${L('فاتورة','Invoice')}</button>${typeof thankCardHTML==='function'?` <button class="btn ghost sm" onclick="A.thankCard('${o.id}')">${L('بطاقة شكر','Thank-you card')}</button>`:''} <button class="btn bad sm" onclick="A.delOrder('${o.id}')">✕</button>`}],rows,L('لا توجد طلبات.','No orders.'))}};
 function withRollback(fn){const snap=JSON.stringify({p:db.products,o:db.orders,n:db.tx.length});const e=fn();if(e){const s=JSON.parse(snap);db.products=s.p;db.orders=s.o;db.tx.splice(0,db.tx.length-s.n)}return e}
 A.setStatus=(id,st)=>{const o=byId(db.orders,id);const e=withRollback(()=>{const o2=byId(db.orders,id);const er=fulfilOrder(o2,st);if(!er){o2.status=st}return er});if(e){toast(e,1);render();return}log('order status',o.no+' → '+st);save();render()};
 A.delOrder=id=>{const o=byId(db.orders,id);confirmBox(L('حذف الطلب؟ (يُرجع المخزون إن كان مخصوماً)','Delete order? (stock restored if deducted)'),()=>{fulfilOrder(o,'Cancelled');db.orders=db.orders.filter(x=>x.id!==id);log('order delete',o.no);save()})};
@@ -794,6 +794,38 @@ A.restore=el=>{const f=el.files[0];if(!f)return;const r=new FileReader();r.onloa
 A.wipe=()=>{modal(`<h3>${L('اكتب MOSULI للتأكيد','Type MOSULI to confirm')}</h3><input id="wp"><div class="acts"><button class="btn ghost" onclick="closeModal()">${L('إلغاء','Cancel')}</button><button class="btn bad" onclick="if($('#wp').value==='MOSULI'){db=seed();session=null;sessionStorage.removeItem('mos_user');save();closeModal();render()}">${L('مسح','Erase')}</button></div>`)};
 
 /* ===== boot ===== */
+/* ---------- thank-you card (printable A5 / A6) ---------- */
+function thankCardHTML(name,size,phone){
+ const a6=size==='A6';const nm=name?(' '+String(name).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))):'';
+ const ph=phone?`<div class="ph">للتواصل: ${String(phone).replace(/[&<>"']/g,'')}</div>`:'';
+ const orn='<svg viewBox="0 0 60 60" class="orn"><path d="M2 58V2h56" fill="none" stroke="#b8923a" stroke-width="2"/><path d="M10 58V10h48" fill="none" stroke="#b8923a" stroke-width="1"/><rect x="2" y="2" width="9" height="9" transform="rotate(45 6.5 6.5)" fill="#b8923a"/></svg>';
+ return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>بطاقة شكر - موصلي</title><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet"><style>
+@page{size:${a6?'A6':'A5'} landscape;margin:0}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:Cairo,Tahoma,Arial,sans-serif;background:#e9e4d8;color:#2a2116}
+.bar{padding:10px;text-align:center;background:#222;color:#fff;font-size:14px}.bar button{margin:0 4px;padding:6px 14px;border:0;border-radius:6px;background:#b8923a;color:#111;font-family:inherit;font-weight:700;cursor:pointer}
+.card{position:relative;width:${a6?'148mm':'210mm'};height:${a6?'105mm':'148mm'};margin:10px auto;background:#fbf6ea;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:${a6?'9mm 14mm':'12mm 20mm'};border:1px solid #d9c79a}
+.card:before{content:"";position:absolute;inset:${a6?'4mm':'5mm'};border:1.5px solid #b8923a;pointer-events:none}
+.card:after{content:"";position:absolute;inset:${a6?'5.6mm':'7mm'};border:.5px solid #b8923a;pointer-events:none}
+.orn{position:absolute;width:${a6?'14mm':'20mm'};height:${a6?'14mm':'20mm'}}.o1{top:${a6?'6mm':'8mm'};right:${a6?'6mm':'8mm'};transform:scaleX(-1)}.o2{top:${a6?'6mm':'8mm'};left:${a6?'6mm':'8mm'}}.o3{bottom:${a6?'6mm':'8mm'};right:${a6?'6mm':'8mm'};transform:scale(-1,-1)}.o4{bottom:${a6?'6mm':'8mm'};left:${a6?'6mm':'8mm'};transform:scaleY(-1)}
+.brand{font-family:Amiri,serif;font-weight:700;color:#8a6a22;font-size:${a6?'26pt':'38pt'};line-height:1}
+.lat{letter-spacing:.45em;font-size:${a6?'7pt':'9pt'};color:#8a6a22;margin-top:${a6?'2.5mm':'4mm'};padding-inline-start:.45em}
+.div{display:flex;align-items:center;gap:3mm;margin:${a6?'3mm 0':'4.5mm 0'};width:55%}.div i{flex:1;height:1px;background:#b8923a}.div b{width:2.4mm;height:2.4mm;background:#b8923a;transform:rotate(45deg)}
+h1{margin:0;font-family:Amiri,serif;font-size:${a6?'17pt':'25pt'};color:#2a2116}
+.hi{margin-top:${a6?'1.5mm':'3mm'};font-size:${a6?'9.5pt':'13pt'};font-weight:600;color:#8a6a22}
+p{margin:${a6?'2mm 0 0':'3.5mm 0 0'};font-size:${a6?'8.6pt':'12pt'};line-height:1.9;max-width:92%}
+.sig{margin-top:${a6?'3mm':'5mm'};font-family:Amiri,serif;font-size:${a6?'12pt':'17pt'};font-weight:700;color:#8a6a22}
+.tip{margin-top:${a6?'2mm':'3.5mm'};font-size:${a6?'6.8pt':'9pt'};color:#6b5a3a}.ph{margin-top:1.2mm;font-size:${a6?'6.8pt':'9pt'};color:#6b5a3a;direction:ltr}
+@media print{body{background:#fff}.bar{display:none}.card{margin:0;border:0;page-break-after:avoid}}
+</style></head><body><div class="bar">حجم الطباعة: <button onclick="window.__sz('A5')">A5</button> <button onclick="window.__sz('A6')">A6</button> <button onclick="print()">طباعة</button></div>
+<div class="card">${orn.replace('class="orn"','class="orn o1"')}${orn.replace('class="orn"','class="orn o2"')}${orn.replace('class="orn"','class="orn o3"')}${orn.replace('class="orn"','class="orn o4"')}
+<div class="brand">موصلي</div><div class="lat">MOSULI</div><div class="div"><i></i><b></b><i></i></div>
+<h1>شكرًا لاختيارك موصلي</h1><div class="hi">أهلًا بك${nm}</div>
+<p>يسعدنا جدًا أنك اخترت موصلي. جهّزنا لك عطرك بعناية وحب، ونتمنى أن تكون تجربتك معنا ممتازة من أول رشّة إلى آخرها.</p>
+<p>نتمنى لك أيامًا سعيدة مليئة بالعطر الجميل، ويسعدنا دائمًا أن نسمع رأيك.</p>
+<div class="sig">مع أطيب التمنيات، فريق موصلي</div>
+<div class="tip">نصيحة: رشّة على نقاط النبض بعد الاستحمام تُطيل ثبات العطر.</div>${ph}</div><script>window.__n=${JSON.stringify(name||'').replace(/</g,'\\u003c')};window.__p=${JSON.stringify(phone||'').replace(/</g,'\\u003c')};window.__sz=function(s){document.open();document.write(opener.thankCardHTML(window.__n,s,window.__p));document.close()}<\/script></body></html>`}
+A.thankCard=id=>{const o=id?byId(db.orders,id):null;const c=o?byId(db.customers,o.customer):null;const w=docWin();if(!w)return toast(L('اسمح بالنوافذ المنبثقة','Allow pop-ups'),1);w.document.write(thankCardHTML(c?c.name:'','A5',(db.settings.company||{}).phone||''));w.document.close();if(window.MosuliAndroid)w.print()};
 /* ---------- cloud mode (Supabase) ---------- */
 const SB=supabase.createClient(MOS_CLOUD.url,MOS_CLOUD.key,{auth:{persistSession:true,autoRefreshToken:true}});
 const ARR=['oils','materials','products','categories','formulas','batches','orders','customers','feedback','purchases','expenses','campaigns','content','offers','tx','audit'];
