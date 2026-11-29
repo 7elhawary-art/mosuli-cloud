@@ -648,7 +648,7 @@ function orderModal(){const O=UI.o;
  <div class="frm" style="margin-top:12px">
  <div class="fld"><label>${L('كود الخصم','Discount code')}</label><input id="o_code" value="${esc(O.code||'')}" placeholder="${L('اختياري','optional')}" oninput="orderTot()"></div>
  <div class="fld"><label>${L('خصم (مبلغ)','Discount (amount)')}</label><input type="number" min="0" step="any" id="o_disc" value="${O.discount??''}" oninput="orderTot()"></div>
- <div class="fld"><label>${L('رسوم الشحن','Shipping fee')}</label><input type="number" min="0" step="any" id="o_ship" value="${O.shipping??''}" oninput="orderTot()"></div>
+ <div class="fld"><label>${L('رسوم الشحن','Shipping fee')}</label><input type="number" min="0" step="any" id="o_ship" value="${O.shipping??''}" readonly></div>
  <div class="fld"><label>${L('طريقة الدفع','Payment method')}</label><select id="o_method">${PAYM.map(m=>`<option value="${m}" ${O.method===m?'selected':''}>${payM(m)}</option>`).join('')}</select></div>
  <div class="fld"><label>${L('حالة الدفع','Payment status')}</label><select id="o_ps">${PAYSTS.map(m=>`<option value="${m}" ${O.payStatus===m?'selected':''}>${payS(m)}</option>`).join('')}</select></div>
  <div class="fld"><label>${L('المبلغ المدفوع (للجزئي)','Amount paid (for partial)')}</label><input type="number" min="0" step="any" id="o_paid" value="${O.payStatus==='partial'?O.paid:''}"></div>
@@ -657,17 +657,17 @@ function orderModal(){const O=UI.o;
  <div class="kv"><span>${L('الإجمالي','Total')}</span><b id="o_tot" class="big"></b></div><div class="err" id="gerr"></div>
  <div class="acts"><button class="btn ghost" onclick="closeModal()">${L('إلغاء','Cancel')}</button><button class="btn" onclick="A.saveOrder()">${L('حفظ','Save')}</button></div>`,1);orderTot()}
 function offerDiscount(code,sub){if(!code)return null;const f=db.offers.find(x=>x.code.toLowerCase()===code.toLowerCase()&&x.active!==false&&(!x.from||x.from<=today())&&(!x.to||x.to>=today()));if(!f)return undefined;return f.type==='percent'?sub*f.value/100:Math.min(sub,f.value)}
-function orderCollect(){const O=UI.o;if(!$('#o_cust'))return;O.customer=$('#o_cust').value;O.date=$('#o_date').value;O.code=$('#o_code').value.trim();O.discount=num($('#o_disc').value);O.shipping=num($('#o_ship').value);O.method=$('#o_method').value;O.payStatus=$('#o_ps').value;O.paid=num($('#o_paid').value)||0;O.status=$('#o_st').value;O.notes=$('#o_notes').value}
+function orderCollect(){const O=UI.o;if(!$('#o_cust'))return;O.customer=$('#o_cust').value;O.date=$('#o_date').value;O.code=$('#o_code').value.trim();O.discount=num($('#o_disc').value);{const _s=orderSub(O),_d=num($('#o_disc').value)||0;O.shipping=Math.max(0,_s-_d)>=1000?0:20}O.method=$('#o_method').value;O.payStatus=$('#o_ps').value;O.paid=num($('#o_paid').value)||0;O.status=$('#o_st').value;O.notes=$('#o_notes').value}
 A.oItem=(el,live)=>{const [k,f]=el.dataset.i.split('.');const it=UI.o.items[+k];it[f]=f==='product'?el.value:(el.value===''?null:+el.value);
  if(f==='product'||f==='size'){const p=byId(db.products,it.product);if(p&&p.prices&&p.prices[it.size]!=null)it.price=p.prices[it.size]}
  if(!live){orderCollect();orderModal()}else orderTot()};
 function orderTot(){const O=UI.o;let sub=0;O.items.forEach(i=>sub+=(i.qty||0)*(i.price||0));const code=$('#o_code').value.trim();let d=num($('#o_disc').value);if(d==null&&code){const x=offerDiscount(code,sub);if(x!=null)d=x}
- $('#o_tot').textContent=money(Math.max(0,sub-(d||0))+(num($('#o_ship').value)||0))}
+ const net=Math.max(0,sub-(d||0)),sh=net>=1000?0:20;$('#o_ship').value=sh;$('#o_tot').textContent=money(net+sh)}
 A.quickCust=()=>{openForm({title:L('عميل جديد','New customer'),fields:custFields(),values:{},onSave:v=>{const c=newCust(v);db.customers.push(c);UI.o.customer=c.id;save();setTimeout(orderModal,0);return null}})};
 A.saveOrder=()=>{orderCollect();const O=UI.o;
  if(!O.customer)return err(L('اختر العميل','Select a customer'));if(!O.items.length||O.items.some(i=>!i.product||!(i.qty>0)||i.price==null||i.price<0))return err(L('أكمل الأصناف: منتج وكمية وسعر','Complete items: product, quantity and price'));
  const sub=orderSub(O);let disc=O.discount;if(disc==null&&O.code){const x=offerDiscount(O.code,sub);if(x===undefined)return err(L('كود الخصم غير صالح أو منتهي','Invalid or expired discount code'));disc=x}
- O.discount=disc;const tot=orderTotal(O);
+ O.discount=disc;O.shipping=Math.max(0,sub-(disc||0))>=1000?0:20;const tot=orderTotal(O);
  if(O.payStatus==='paid')O.paid=tot;else if(O.payStatus==='unpaid')O.paid=0;else if(!(O.paid>0&&O.paid<tot))return err(L('المدفوع الجزئي يجب أن يكون بين 0 والإجمالي','Partial amount must be between 0 and the total'));
  const id=UI.oid;let o=id?byId(db.orders,id):null;
  const e=withRollback(()=>{let t=id?byId(db.orders,id):null;if(t){if(t.stockDeducted)fulfilOrder(t,'Returned');Object.assign(t,{customer:O.customer,date:O.date,items:O.items.map(i=>({product:i.product,size:+i.size,qty:i.qty,price:i.price,cost:null})),discount:O.discount,shipping:O.shipping,method:O.method,payStatus:O.payStatus,paid:O.paid,notes:O.notes,code:O.code});const er=fulfilOrder(t,O.status);if(!er)t.status=O.status;return er}
