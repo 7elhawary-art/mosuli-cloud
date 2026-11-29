@@ -632,7 +632,7 @@ PAGES.orders={render(){return `<div class="pagehead"><div><h1>${L('الطلبا�
  wrap(){const q=norm(UI.q.orders),st=UI.q.orders_st,ps=UI.q.orders_ps;
   const rows=[...db.orders].filter(o=>(!q||norm(o.no+custName(o.customer)).includes(q))&&(!st||o.status===st)&&(!ps||o.payStatus===ps)).sort((a,b)=>b.date.localeCompare(a.date)||b.no.localeCompare(a.no));
   return table([{h:L('رقم الطلب','Order'),f:o=>`<b>${o.no}</b>`},{h:L('العميل','Customer'),f:o=>esc(custName(o.customer))},{h:L('التاريخ','Date'),f:o=>o.date},{h:L('الأصناف','Items'),f:o=>o.items.map(i=>esc(prodName(byId(db.products,i.product)))+' '+i.size+'ml ×'+i.qty).join('<br>')},{h:L('الإجمالي','Total'),n:1,f:o=>money(orderTotal(o))},{h:L('الدفع','Payment'),f:o=>payM(o.method)+'<br>'+badge(payS(o.payStatus),o.payStatus==='paid'?'ok':o.payStatus==='partial'?'warn':'bad')},
-  {h:L('الحالة','Status'),f:o=>`<select onchange="A.setStatus('${o.id}',this.value)" style="min-width:120px">${ORD_ST.map(s=>`<option value="${s}" ${o.status===s?'selected':''}>${ordSt(s)}</option>`).join('')}</select>`},
+  {h:L('الحالة','Status'),f:o=>(o.cancelledBy==='customer'?`<div><span class="badge bad" style="background:#b3261e;color:#fff;padding:2px 8px;border-radius:10px;font-weight:700">${L('ألغاه العميل','Cancelled by customer')}</span></div>`:'')+`<select onchange="A.setStatus('${o.id}',this.value)" style="min-width:120px">${ORD_ST.map(s=>`<option value="${s}" ${o.status===s?'selected':''}>${ordSt(s)}</option>`).join('')}</select>`},
   {h:'',f:o=>`<button class="btn ghost sm" onclick="A.editOrder('${o.id}')">${L('تعديل','Edit')}</button> <button class="btn ghost sm" onclick="A.invoice('${o.id}')">${L('فاتورة','Invoice')}</button>${typeof thankCardHTML==='function'?` <button class="btn ghost sm" onclick="A.thankCard('${o.id}')">${L('بطاقة شكر','Thank-you card')}</button>`:''} <button class="btn bad sm" onclick="A.delOrder('${o.id}')">✕</button>`}],rows,L('لا توجد طلبات.','No orders.'))}};
 function withRollback(fn){const snap=JSON.stringify({p:db.products,o:db.orders,n:db.tx.length});const e=fn();if(e){const s=JSON.parse(snap);db.products=s.p;db.orders=s.o;db.tx.splice(0,db.tx.length-s.n)}return e}
 A.setStatus=(id,st)=>{const o=byId(db.orders,id);const e=withRollback(()=>{const o2=byId(db.orders,id);const er=fulfilOrder(o2,st);if(!er){o2.status=st}return er});if(e){toast(e,1);render();return}log('order status',o.no+' → '+st);save();render()};
@@ -868,15 +868,15 @@ function mergeRow(r){const k=r.collection+'/'+r.id;if(r.updated_at>lastSeen)last
  if(r.deleted){const i=arr.findIndex(x=>x.id===r.id);if(i<0)return false;arr.splice(i,1);delete snap[k];return true}
  const s=JSON.stringify(r.data);if(snap[k]===s)return false;
  cmeta[k]=r.data._c||0;const x={...r.data};delete x._c;const i=arr.findIndex(y=>y.id===r.id);
- if(i>=0)arr[i]=x;else{if(r.collection==='tx'||r.collection==='audit')arr.unshift(x);else{arr.push(x);if(r.collection==='orders'&&x.source==='store'&&x.status==='New')newOrderAlert(x,1)}}
+ if(i>=0){const was=arr[i];arr[i]=x;if(r.collection==='orders'&&x.cancelledBy==='customer'&&was.cancelledBy!=='customer')newOrderAlert(x,1,1)}else{if(r.collection==='tx'||r.collection==='audit')arr.unshift(x);else{arr.push(x);if(r.collection==='orders'&&x.source==='store')newOrderAlert(x,1,x.cancelledBy==='customer'?1:0)}}
  snap[k]=s;return true}
 /* new store order alert (in-app: sound + vibration + banner + browser notification when allowed) */
-function newOrderAlert(o,n){try{if(!session||!(session.role==='admin'||(session.perms||[]).includes('orders')))return;
- const ar=(typeof lang==='undefined'||lang==='ar');const msg=o?(ar?'🔔 طلب جديد من المتجر '+o.no+' · '+(typeof money==='function'?money(orderTotal(o)):''):'🔔 New store order '+o.no):(ar?'🔔 عندك '+n+' طلب جديد من المتجر ينتظر المراجعة':'🔔 '+n+' new store order(s) waiting');
+function newOrderAlert(o,n,c){try{if(!session||!(session.role==='admin'||(session.perms||[]).includes('orders')))return;
+ const ar=(typeof lang==='undefined'||lang==='ar');const msg=c?(ar?'❌ العميل ألغى الطلب '+o.no+' · '+(typeof money==='function'?money(orderTotal(o)):''):'❌ Customer cancelled '+o.no):o?(ar?'🔔 طلب جديد من المتجر '+o.no+' · '+(typeof money==='function'?money(orderTotal(o)):''):'🔔 New store order '+o.no):(ar?'🔔 عندك '+n+' طلب جديد من المتجر ينتظر المراجعة':'🔔 '+n+' new store order(s) waiting');
  try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C();[0,0.22,0.44].forEach((d,i)=>{const os=c.createOscillator(),g=c.createGain();os.frequency.value=[784,988,1318][i];os.connect(g);g.connect(c.destination);g.gain.setValueAtTime(0.0001,c.currentTime+d);g.gain.exponentialRampToValueAtTime(0.35,c.currentTime+d+0.03);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+d+0.4);os.start(c.currentTime+d);os.stop(c.currentTime+d+0.45)})}}catch(e){}
  try{navigator.vibrate&&navigator.vibrate([300,150,300,150,500])}catch(e){}
  toast(msg);document.title='(🔔) MOSULI';setTimeout(()=>{document.title='MOSULI'},15000);
- try{if(window.Notification&&Notification.permission==='granted')new Notification(ar?'طلب جديد من المتجر':'New store order',{body:msg})}catch(e){}
+ try{if(window.Notification&&Notification.permission==='granted')new Notification(c?(ar?'العميل ألغى طلبًا':'Customer cancelled'):(ar?'طلب جديد من المتجر':'New store order'),{body:msg})}catch(e){}
  }catch(e){}}
 document.addEventListener('click',()=>{try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}},{once:true});
 function softRender(){const a=document.activeElement;if($('#modal')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))return;render()}
@@ -897,7 +897,7 @@ async function enter(){const{data:{user}}=await SB.auth.getUser();if(!user){sess
  const{data:p}=await SB.from('profiles').select('*').eq('id',user.id).single();profile=p;
  if(!p||!p.approved){session=null;document.getElementById('app').innerHTML=waitScreen();return}
  session={id:user.id,username:p.email,name:p.name||p.email,role:p.role==='admin'?'admin':'employee',perms:p.perms||[],mods:p.role==='admin'?MODS.filter(m=>m!=='settings'):(p.perms||[]).filter(m=>MODS.includes(m)&&m!=='settings'),active:true};
- await cloudLoad();session={...session};setTimeout(()=>{try{const n=db.orders.filter(o=>o.source==='store'&&o.status==='New').length;if(n)newOrderAlert(null,n)}catch(e){}},2000);if(db.users.find(x=>x.id===user.id)){}
+ await cloudLoad();session={...session};setTimeout(()=>{try{const n=db.orders.filter(o=>o.source==='store'&&o.status==='Confirmed'&&o.autoStage==='confirmed').length;if(n)newOrderAlert(null,n);let sc=[];try{sc=JSON.parse(localStorage.getItem('mosuli_seen_cancel')||'[]')}catch(e){}const nc=db.orders.filter(o=>o.cancelledBy==='customer'&&!sc.includes(o.id));if(nc.length){newOrderAlert(nc[0],nc.length,1);localStorage.setItem('mosuli_seen_cancel',JSON.stringify(sc.concat(nc.map(o=>o.id)).slice(-200)))}}catch(e){}},2000);if(db.users.find(x=>x.id===user.id)){}
  if(!db.openingDone)ensureOpening();
  if(!subscribed){subscribed=true;subscribe()}
  render()}
