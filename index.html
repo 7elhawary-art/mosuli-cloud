@@ -778,7 +778,7 @@ PAGES.settings={render(){const T=[['gen',L('عام','General')],['users',L('ال
  <div class="card"><h3>${L('بيانات الشركة (للفاتورة)','Company details (invoice)')}</h3>${['name','phone','address','tax'].map(k=>`<div class="fld"><label>${{name:L('الاسم','Name'),phone:L('الهاتف','Phone'),address:L('العنوان','Address'),tax:L('الرقم الضريبي','Tax no.')}[k]}</label><input value="${esc(co[k])}" onchange="db.settings.company.${k}=this.value;save()"></div>`).join('')}</div>
  <div class="card"><h3>${L('إعدادات التنبيهات','Alert settings')}</h3><div class="fld"><label>${L('أيام تأخر الشحن','Days before a shipment counts as delayed')}</label><input type="number" min="1" value="${s.shipDelayDays}" onchange="db.settings.shipDelayDays=+this.value||3;save()"></div><div class="fld"><label>${L('أيام اعتبار المنتج قليل المبيعات','Days without sales = low-selling')}</label><input type="number" min="1" value="${s.lowSalesDays}" onchange="db.settings.lowSalesDays=+this.value||30;save()"></div><div class="fld"><label>${L('حد عميل VIP (إجمالي مشتريات، فارغ = غير مفعّل)','VIP threshold (total purchases, empty = off)')}</label><input type="number" min="0" value="${s.vipThreshold??''}" onchange="db.settings.vipThreshold=num(this.value);save()"></div></div>
  <div class="card"><h3>${L('كلمة مرورك','Your password')}</h3><div class="fld"><input type="password" id="np" placeholder="${L('كلمة مرور جديدة (8+)','New password (8+)')}"></div><button class="btn" onclick="A.chgPw()">${L('تغيير','Change')}</button></div></div>`;
- if(t==='users'){body=session.role!=='admin'?`<div class="card note">${L('للمدير فقط','Admin only')}</div>`:`<div class="bar">${btn('+ '+L('مستخدم','User'),'A.editUser()')}</div>`+table([{h:L('الاسم','Name'),f:u=>esc(u.name)},{h:L('المستخدم','Username'),f:u=>esc(u.username)},{h:L('الدور','Role'),f:u=>u.role==='admin'?badge(L('مدير','Admin'),'gold'):badge(L('موظف','Employee'))},{h:L('الصلاحيات','Access'),f:u=>u.role==='admin'?L('كل شيء','Everything'):(u.mods||[]).map(m=>NAV.find(n=>n[0]===m)[lang==='ar'?2:3]).join('، ')},{h:L('الحالة','Status'),f:u=>u.active!==false?badge(L('فعال','Active'),'ok'):badge(L('موقوف','Disabled'),'bad')},{h:'',f:u=>`<button class="btn ghost sm" onclick="A.editUser('${u.id}')">${L('تعديل','Edit')}</button>`}],db.users)+`<div class="note" style="margin-top:8px">${L('ملاحظة: تسجيل الدخول يحمي التطبيق على هذا الجهاز/المتصفح فقط.','Note: login protects the app on this device/browser only.')}</div>`}
+ if(t==='users'){body=session.role!=='admin'?`<div class="card note">${L('للمدير فقط','Admin only')}</div>`:`<div class="bar">${btn('+ '+L('مستخدم','User'),'A.editUser()')}</div>`+table([{h:L('الاسم','Name'),f:u=>esc(u.name)},{h:L('المستخدم','Username'),f:u=>esc(u.username)},{h:L('الدور','Role'),f:u=>u.role==='admin'?badge(L('مدير','Admin'),'gold'):badge(L('موظف','Employee'))},{h:L('الصلاحيات','Access'),f:u=>u.role==='admin'?L('كل شيء','Everything'):(u.mods||[]).map(m=>NAV.find(n=>n[0]===m)[lang==='ar'?2:3]).join('، ')},{h:L('الحالة','Status'),f:u=>u.active!==false?badge(L('فعال','Active'),'ok'):badge(L('موقوف أو بانتظار الموافقة','Disabled or pending approval'),'bad')},{h:'',f:u=>`<button class="btn ghost sm" onclick="A.editUser('${u.id}')">${L('تعديل','Edit')}</button>`}],db.users)+`<div class="note" style="margin-top:8px">${L('ملاحظة: تسجيل الدخول يحمي التطبيق على هذا الجهاز/المتصفح فقط.','Note: login protects the app on this device/browser only.')}</div>`}
  if(t==='data')body=`<div class="grid g2"><div class="card"><h3>${L('نسخة احتياطية','Backup')}</h3><p class="note">${L('حمّل نسخة كاملة من كل بياناتك (JSON). احتفظ بها خارج المتصفح بانتظام.','Download a full copy of all data (JSON). Keep it outside the browser regularly.')}</p>${btn(L('تحميل نسخة احتياطية','Download backup'),'A.backup()')}</div><div class="card"><h3>${L('استعادة','Restore')}</h3><p class="note">${L('يستبدل كل البيانات الحالية.','Replaces all current data.')}</p><input type="file" accept=".json" onchange="A.restore(this)"></div><div class="card"><h3 style="color:var(--bad)">${L('مسح كل البيانات','Erase all data')}</h3><button class="btn bad" onclick="A.wipe()">${L('مسح','Erase')}</button></div></div>`;
  if(t==='audit')body=table([{h:L('الوقت','Time'),f:a=>a.ts.slice(0,16).replace('T',' ')},{h:L('المستخدم','User'),f:a=>esc(a.user)},{h:L('الإجراء','Action'),f:a=>esc(a.action)},{h:L('التفاصيل','Details'),f:a=>esc(a.detail)}],db.audit.slice(0,300));
  return `<div class="pagehead"><div><h1>${L('الإعدادات','Settings')}</h1></div></div>${tabs('settings',T)}${body}`}};
@@ -813,7 +813,7 @@ function fromRows(rows){const d=seed();ARR.forEach(c=>d[c]=[]);d.users=[];
  return d}
 async function fetchAll(){let all=[],from=0;for(;;){const{data,error}=await SB.from('records').select('*').range(from,from+999);if(error)throw error;all=all.concat(data);if(data.length<1000)break;from+=1000}return all}
 async function loadProfiles(){const{data}=await SB.from('profiles').select('*').order('created_at');profiles=data||[];
- db.users=profiles.map(p=>({id:p.id,username:p.email,name:p.name||p.email,role:p.role==='admin'?'admin':'employee',active:!!p.approved,mods:MODS.filter(m=>m!=='settings')}))}
+ db.users=profiles.map(p=>({id:p.id,username:p.email,name:p.name||p.email,role:p.role==='admin'?'admin':'employee',active:!!p.approved,perms:p.perms||[],mods:p.role==='admin'?MODS.filter(m=>m!=='settings'):(p.perms||[]).filter(m=>MODS.includes(m)&&m!=='settings')}))}
 async function cloudLoad(){const rows=await fetchAll();
  if(!rows.length){db=seed();db.users=[];ARR.forEach(c=>{});lang=localStorage.getItem('mosuli_lang')||'ar';db.settings.lang=lang;snap={};await pushAll(true);}
  else{db=fromRows(rows);snap={};rows.forEach(r=>{if(!r.deleted)snap[r.collection+'/'+r.id]=JSON.stringify(r.data)});lastSeen=rows.reduce((a,r)=>r.updated_at>a?r.updated_at:a,lastSeen);
@@ -837,7 +837,7 @@ function mergeRow(r){const k=r.collection+'/'+r.id;if(r.updated_at>lastSeen)last
  if(i>=0)arr[i]=x;else{if(r.collection==='tx'||r.collection==='audit')arr.unshift(x);else arr.push(x)}
  snap[k]=s;return true}
 function softRender(){const a=document.activeElement;if($('#modal')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))return;render()}
-async function poll(){if(!session||pushing)return;try{if(session.role==='admin'){const n=profiles.length;await loadProfiles();if(profiles.length!==n&&route()==='settings')softRender()}const{data,error}=await SB.from('records').select('*').gt('updated_at',lastSeen).order('updated_at').limit(1000);if(error)return;let ch=false;(data||[]).forEach(r=>{if(mergeRow(r))ch=true});if(ch)softRender()}catch(e){}}
+async function poll(){if(!session||pushing)return;try{if(session.role!=='admin'){const{data:me}=await SB.from('profiles').select('*').eq('id',session.id).single();if(me){if(!me.approved||me.role==='admin'||JSON.stringify(me.perms||[])!==JSON.stringify(session.perms||[])){await enter();return}}}if(session.role==='admin'){const n=profiles.length;await loadProfiles();if(profiles.length!==n&&route()==='settings')softRender()}const{data,error}=await SB.from('records').select('*').gt('updated_at',lastSeen).order('updated_at').limit(1000);if(error)return;let ch=false;(data||[]).forEach(r=>{if(mergeRow(r))ch=true});if(ch)softRender()}catch(e){}}
 function subscribe(){SB.channel('rec').on('postgres_changes',{event:'*',schema:'public',table:'records'},p=>{const r=p.new;if(r&&r.collection){if(mergeRow(r))softRender()}}).subscribe();setInterval(poll,8000)}
 /* auth screens */
 let authMode='in';
@@ -853,19 +853,45 @@ let subscribed=false;
 async function enter(){const{data:{user}}=await SB.auth.getUser();if(!user){session=null;render();return}
  const{data:p}=await SB.from('profiles').select('*').eq('id',user.id).single();profile=p;
  if(!p||!p.approved){session=null;document.getElementById('app').innerHTML=waitScreen();return}
- session={id:user.id,username:p.email,name:p.name||p.email,role:p.role==='admin'?'admin':'employee',mods:MODS.filter(m=>m!=='settings'),active:true};
+ session={id:user.id,username:p.email,name:p.name||p.email,role:p.role==='admin'?'admin':'employee',perms:p.perms||[],mods:p.role==='admin'?MODS.filter(m=>m!=='settings'):(p.perms||[]).filter(m=>MODS.includes(m)&&m!=='settings'),active:true};
  await cloudLoad();session={...session};if(db.users.find(x=>x.id===user.id)){}
  if(!db.openingDone)ensureOpening();
  if(!subscribed){subscribed=true;subscribe()}
  render()}
 /* users admin */
+const PGS=MODS.filter(m=>m!=='settings');
+const ACTS=[['add',L=>L('إضافة وتعديل البيانات','Add and edit data')],['delete',L=>L('الحذف','Delete')],['costs',L=>L('رؤية التكلفة والأرباح','See costs and profits')]];
 A.editUser=id=>{if(!id)return toast(L('المستخدمون يسجلون بأنفسهم من شاشة الدخول ثم توافق عليهم هنا','Users sign up on the login screen, then you approve them here'),0);
- const u=byId(db.users,id);openForm({title:L('مستخدم','User'),values:{name:u.name,role:u.role,active:u.active},fields:[{k:'name',l:L('الاسم','Name'),req:1},{k:'role',l:L('الدور','Role'),t:'select',opts:[['employee',L('موظف','Employee')],['admin',L('مدير','Admin')]]},{k:'active',l:L('فعال (موافق عليه)','Active (approved)'),t:'check'}],
+ const u=byId(db.users,id);const pr=profiles.find(p=>p.id===id)||{};const cur=pr.perms||[];
+ const vals={name:u.name,role:u.role,active:u.active};cur.forEach(k=>vals['p_'+k]=true);
+ const fields=[{k:'name',l:L('الاسم','Name'),req:1},{k:'role',l:L('الدور','Role'),t:'select',opts:[['employee',L('مساعد (بصلاحيات محددة)','Assistant (limited permissions)')],['admin',L('مدير (كل الصلاحيات)','Admin (all permissions)')]]},{k:'active',l:L('فعال (موافق عليه)','Active (approved)'),t:'check'},
+  ...PGS.map(m=>({k:'p_'+m,l:L('يرى صفحة: ','Can open: ')+NAV.find(n=>n[0]===m)[lang==='ar'?2:3],t:'check'})),
+  ...ACTS.map(x=>({k:'p_'+x[0],l:L('يقدر: ','Can: ')+x[1](L),t:'check'}))];
+ openForm({title:L('صلاحيات المستخدم','User permissions'),values:vals,fields,
  onSave:async x=>{if(u.id===session.id&&(x.role!=='admin'||!x.active))return L('لا يمكنك تقليل صلاحيات نفسك','You cannot downgrade yourself');
-  const{error}=await SB.from('profiles').update({name:x.name,role:x.role==='admin'?'admin':'user',approved:!!x.active}).eq('id',id);if(error)return error.message;await loadProfiles();log('user',u.username);save();render()}})};
+  const perms=[...PGS,...ACTS.map(a=>a[0])].filter(k=>x['p_'+k]);
+  const{error}=await SB.from('profiles').update({name:x.name,role:x.role==='admin'?'admin':'user',approved:!!x.active,perms}).eq('id',id);if(error)return error.message;await loadProfiles();log('user',u.username);save();render()}})};
 A.chgPw=async()=>{const p=$('#np').value;if(p.length<8)return toast(L('8 أحرف على الأقل','8+ characters'),1);const{error}=await SB.auth.updateUser({password:p});if(error)return toast(error.message,1);toast(L('تم التغيير','Changed'))};
 A.restore=()=>toast(L('الاستعادة غير متاحة في النسخة السحابية','Restore is disabled in the cloud version'),1);
 A.wipe=()=>toast(L('المسح غير متاح في النسخة السحابية','Erase is disabled in the cloud version'),1);
+/* permissions (UI side; the database enforces the same rules with RLS) */
+const P=k=>session&&(session.role==='admin'||(session.perms||[]).includes(k));
+const W_ADD='editCat editProduct prodStock editOil adjOil editMat buyMat adjMat fxNew fxEdit fxDup fxSave produce confirmBatch reverseBatch costSave setStatus editOrder saveOrder quickCust editCust addFb editExp payPur editCamp campExp editContent editOffer'.split(' ');
+const W_DEL='delCat delProduct delOil delMat fxDel delBatch delOrder delCust delExp delMk'.split(' ');
+W_ADD.concat(W_DEL).forEach(n=>{const f=A[n];if(typeof f!=='function')return;const need=W_DEL.includes(n)?'delete':'add';
+ A[n]=function(...a){if(!P(need)){toast(need==='delete'?L('ليس لديك صلاحية الحذف','You do not have delete permission'):L('ليس لديك صلاحية التعديل','You do not have edit permission'),1);return}return f.apply(this,a)}});
+const COSTRX=/تكلفة|التكلفة|ربح|هامش|COGS|Cost|Profit|Margin/i;
+function applyPerms(){if(!session||session.role==='admin')return;
+ const hide=e=>{e.style.display='none'};
+ document.querySelectorAll('[onclick],[onchange]').forEach(e=>{const t=(e.getAttribute('onclick')||'')+(e.getAttribute('onchange')||'');const m=t.match(/A\.([A-Za-z]+)\(/);if(!m)return;if(W_DEL.includes(m[1])&&!P('delete'))hide(e);else if(W_ADD.includes(m[1])&&!P('add'))hide(e)});
+ if(!P('finance'))document.querySelectorAll('.stat').forEach(c=>{const l=c.querySelector('.lb');if(l&&/المصروفات|Expenses/i.test(l.textContent))hide(c)});
+ if(!P('costs')){
+  document.querySelectorAll('.stat').forEach(c=>{const l=c.querySelector('.lb');if(l&&COSTRX.test(l.textContent))hide(c)});
+  document.querySelectorAll('.card').forEach(c=>{const h=c.querySelector(':scope > h3,:scope > h2');if(h&&COSTRX.test(h.textContent))hide(c)});
+  document.querySelectorAll('table').forEach(t=>{const ths=[...t.querySelectorAll('thead th')];ths.forEach((th,i)=>{if(COSTRX.test(th.textContent)){hide(th);t.querySelectorAll('tbody tr').forEach(r=>{const c=r.children[i];if(c)hide(c)})}})});
+  document.querySelectorAll('#modal .fld, .modal .fld').forEach(f=>{const l=f.querySelector('label');if(l&&COSTRX.test(l.textContent))hide(f)})}}
+const _render=render;render=function(){_render.apply(this,arguments);applyPerms()};
+new MutationObserver(()=>{clearTimeout(window._ap);window._ap=setTimeout(applyPerms,30)}).observe(document.body,{childList:true,subtree:true});
 /* boot */
 (async()=>{db=seed();db.users=[{id:'x'}];applyLang();render();try{const{data:{session:s}}=await SB.auth.getSession();if(s)await enter();else render()}catch(e){cloudMsg=String(e.message||e);render()}})();
 </script></body></html>
