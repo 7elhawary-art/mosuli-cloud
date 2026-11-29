@@ -432,8 +432,8 @@ A.editProduct=id=>{const p=id?byId(db.products,id):null;const v=p?{...p,s30:p.pr
  {k:'has30',l:'30ml',t:'check'},{k:'s30',l:L('سعر 30مل','Price 30ml'),t:'number',min:0},{k:'c30',l:L('تكلفة 30مل (تتحدث من التصنيع)','Cost 30ml (updated by production)'),t:'number',min:0},
  {k:'has50',l:'50ml',t:'check'},{k:'s50',l:L('سعر 50مل','Price 50ml'),t:'number',min:0},{k:'c50',l:L('تكلفة 50مل','Cost 50ml'),t:'number',min:0},
  {k:'has100',l:'100ml',t:'check'},{k:'s100',l:L('سعر 100مل','Price 100ml'),t:'number',min:0},{k:'c100',l:L('تكلفة 100مل','Cost 100ml'),t:'number',min:0},
- {k:'status',l:L('الحالة','Status'),t:'select',opts:PST},{k:'image',l:L('الصورة','Image'),t:'image'},{k:'desc',l:L('الوصف','Description'),t:'textarea',full:1}],
- onSave:x=>{const o={nameAr:x.nameAr,nameEn:x.nameEn,category:x.category,gender:x.gender,inspiration:x.inspiration,family:x.family,top:x.top,mid:x.mid,base:x.base,conc:x.conc,status:x.status,image:x.image,desc:x.desc,
+ {k:'status',l:L('الحالة','Status'),t:'select',opts:PST},{k:'published',l:L('نشر في المتجر الإلكتروني','Publish on the online store'),t:'check'},{k:'image',l:L('الصورة','Image'),t:'image'},{k:'desc',l:L('الوصف','Description'),t:'textarea',full:1}],
+ onSave:x=>{const o={nameAr:x.nameAr,nameEn:x.nameEn,category:x.category,gender:x.gender,inspiration:x.inspiration,family:x.family,top:x.top,mid:x.mid,base:x.base,conc:x.conc,status:x.status,published:!!x.published,image:x.image,desc:x.desc,
   sizes:SIZES.filter(s=>x['has'+s]),prices:{30:x.s30,50:x.s50,100:x.s100},cost:{30:x.c30,50:x.c50,100:x.c100}};
   if(!o.sizes.length)return L('اختر مقاساً واحداً على الأقل','Select at least one size');
   if(p)Object.assign(p,o);else db.products.push({id:uid(),created:today(),stock:{30:0,50:0,100:0},...o});log('product',o.nameAr);save()}})};
