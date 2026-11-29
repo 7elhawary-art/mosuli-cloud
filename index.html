@@ -950,6 +950,11 @@ document.addEventListener('touchstart',ev=>{act=false;y0=null;if(busy||!session|
 document.addEventListener('touchmove',ev=>{if(y0==null||busy)return;if((window.scrollY||document.documentElement.scrollTop||0)>0){y0=null;pos(0);return}dy=ev.touches[0].clientY-y0;if(dy>12){act=true;if(ev.cancelable)ev.preventDefault();const v=Math.min(dy*0.5,TH);mk().style.transition='none';pos(v,v*3)}else if(dy<0){y0=null;act=false}},{passive:false});
 document.addEventListener('touchend',()=>{if(y0==null)return;const d=dy,a=act;y0=null;act=false;if(a&&d*0.5>=TH*0.8)go();else if(a){const e=mk();e.style.transition='transform .2s,opacity .2s';pos(0)}},{passive:true});
 window.__ptr=go})();
+
+/* auto-update: when a newer build is deployed online, reload (APK reloads fetch the latest online copy) */
+const BUILD_ID="20261130011418";
+async function checkUpdate(){try{if(document.hidden)return;const r=await fetch('https://7elhawary-art.github.io/mosuli-cloud/index.html?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/BUILD_ID="([0-9]+)"/);if(m&&m[1]!==BUILD_ID){const a=document.activeElement;if($('#modal')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){setTimeout(checkUpdate,60000);return}location.reload()}}catch(e){}}
+setTimeout(checkUpdate,4000);setInterval(checkUpdate,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 /* boot */
 (async()=>{db=seed();db.users=[{id:'x'}];applyLang();render();try{const{data:{session:s}}=await SB.auth.getSession();if(s)await enter();else render()}catch(e){cloudMsg=String(e.message||e);render()}})();
 </script></body></html>
