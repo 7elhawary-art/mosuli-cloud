@@ -290,7 +290,7 @@ function fulfilOrder(o,newStatus){
 const UI={q:{},tab:{},dash:'month',dfrom:'',dto:''};
 const A={};            // actions
 const PAGES={};        // route -> {title, render(), wrap?()}
-const NAV=[['dashboard','◈','لوحة التحكم','Dashboard'],['products','✦','المنتجات','Products'],['oils','❖','زيوت العطور','Perfume Oils'],['materials','▣','الخامات والتغليف','Materials & Packaging'],['formulas','⚗','التركيبات','Formulations'],['production','⚙','التصنيع','Production'],['costing','∑','التكلفة والتسعير','Costing & Pricing'],['orders','✉','الطلبات','Orders'],['customers','☺','العملاء','Customers'],['finance','$','المالية','Finance'],['marketing','✺','التسويق','Marketing'],['reports','▤','التقارير','Reports'],['alerts','⚑','التنبيهات','Alerts'],['settings','⚙','الإعدادات','Settings']];
+const NAV=[['dashboard','◈','لوحة التحكم','Dashboard'],['products','✦','المنتجات','Products'],['oils','❖','زيوت العطور','Perfume Oils'],['materials','▣','الخامات والتغليف','Materials & Packaging'],['formulas','⚗','التركيبات','Formulations'],['production','⚙','التصنيع','Production'],['costing','∑','التكلفة والتسعير','Costing & Pricing'],['orders','✉','الطلبات','Orders'],['customers','☺','العملاء','Customers'],['finance','$','المالية','Finance'],['marketing','✺','التسويق','Marketing'],['reports','▤','التقارير','Reports'],['alerts','⚑','التنبيهات','Alerts'],['staff','☗','إعدادات المسؤولين','Admin Settings'],['settings','⚙','الإعدادات','Settings']];
 const route=()=>(location.hash.replace(/^#\/?/,'')||'dashboard').split('?')[0];
 const go=r=>{location.hash='#/'+r};
 const badge=(t,c='')=>`<span class="tag ${c}">${esc(t)}</span>`;
@@ -1032,7 +1032,7 @@ document.addEventListener('touchend',()=>{if(y0==null)return;const d=dy,a=act;y0
 window.__ptr=go})();
 
 /* auto-update: when a newer build is deployed online, reload (APK reloads fetch the latest online copy) */
-const BUILD_ID="20261130031450";
+const BUILD_ID="20261130032844";
 async function checkUpdate(){try{if(document.hidden)return;const r=await fetch('https://7elhawary-art.github.io/mosuli-cloud/index.html?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/BUILD_ID="([0-9]+)"/);if(m&&m[1]!==BUILD_ID){const a=document.activeElement;if($('#modal')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){setTimeout(checkUpdate,60000);return}try{localStorage.setItem('mos_upd','1');if(session)sessionStorage.setItem('mos_keep','1')}catch(e){}location.reload()}}catch(e){}}
 
 /* native update policy: version.json {versionCode,released,graceDays,apk}; dismissible for graceDays then blocking */
@@ -1141,4 +1141,36 @@ function verLine(){try{const A=window.MosuliAndroid;if(!A||!A.getVersionCode)ret
 const TONES=['رنين كلاسيكي','بخّة عطر أ','بخّة عطر ب','بخّة عطر ج','صوت: «عطرك وصلك!»','صوت: «طلب جديد وصلك، عطر جديد في الطريق»'];
 function toneCard(){try{if(typeof session==='undefined'||!session||!window.MosuliAndroid||!MosuliAndroid.getNotifTone)return;if(!/settings/.test(location.hash)){return}const c=document.querySelector('.content');if(!c)return;let box=document.getElementById('tn-box');const cur=MosuliAndroid.getNotifTone();const h=TONES.map((t,i)=>'<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #2a2a2a"><label style="flex:1;display:flex;align-items:center;gap:8px"><input type="radio" name="tn" value="'+i+'"'+(i===cur?' checked':'')+'> '+t+(i===1?' <span class="note">(الافتراضي)</span>':'')+'</label><button class="btn ghost sm" data-p="'+i+'">▶ تشغيل</button></div>').join('');if(box&&box.dataset.h===h)return;if(!box){box=document.createElement('div');box.id='tn-box';box.className='card';box.style.marginBottom='10px';const ref=document.getElementById('nt-box');if(ref)ref.insertAdjacentElement('afterend',box);else c.insertBefore(box,c.firstChild)}box.dataset.h=h;box.innerHTML='<h3>نغمات الإشعارات</h3><div class="note" style="margin:4px 0">الصوت اللي يظهر لما يجيلك إشعار والتطبيق مقفول.</div>'+h+'<div style="border-top:1px solid #2a2a2a;padding-top:8px"><button class="btn ghost sm" id="tn-bg">إخفاء إشعار «التنبيهات مفعّلة» الثابت</button><div class="note" style="margin-top:4px">يفتح إعدادات قناة الخلفية، اقفل الإشعار فيها وهتفضل التنبيهات شغّالة.</div></div>';box.querySelectorAll('input[name=tn]').forEach(r=>r.onchange=()=>{MosuliAndroid.setNotifTone(+r.value);MosuliAndroid.previewNotifTone(+r.value);toast('تم اختيار النغمة')});if(document.getElementById('tn-bg'))document.getElementById('tn-bg').onclick=()=>MosuliAndroid.openBgChannelSettings();box.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>MosuliAndroid.previewNotifTone(+b.dataset.p))}catch(e){}}
 try{new MutationObserver(toneCard).observe(document.body,{childList:true,subtree:true})}catch(e){}
+
+/* إعدادات المسؤولين */
+const ROLE_ORDER=['owner','admin','supervisor','cashier','rep','user'];
+const ROLE_DESC={owner:'كل الصلاحيات ولا يمكن إيقافه أو تغيير دوره',admin:'كل الصلاحيات ما عدا تعديل المالك',supervisor:'الطلبات والعملاء والمنتجات والخامات والتصنيع والتنبيهات، بدون المالية والتكلفة والإعدادات',cashier:'يرى الطلبات ويؤكدها ويطبع الفاتورة والرسالة، ويضيف العملاء. لا يلغي ولا يحذف',rep:'يرى الطلبات المطلوبة ويطبع الفاتورة والرسالة ويسجّل التسليم فقط. لا يلغي ولا يعدّل',user:'صلاحيات مخصصة'};
+const ST_ACTS={add:'إضافة وتعديل البيانات','delete':'الحذف',costs:'رؤية التكلفة والأرباح'};
+function stCanEdit(p){if(session.rk==='owner')return true;if(p.role==='owner'||p.role==='admin')return p.id===session.id&&false;return true}
+PAGES.staff={render(){
+ const meOwner=session.rk==='owner';
+ const list=[...profiles].sort((a,b)=>ROLE_ORDER.indexOf(a.role)-ROLE_ORDER.indexOf(b.role));
+ let h='<div class="pagehead"><div><h1>إعدادات المسؤولين</h1><div class="sub">المستخدمون يسجلون بأنفسهم من شاشة الدخول ثم توافق عليهم هنا.</div></div></div>';
+ let last='';
+ list.forEach(p=>{const rl=p.role;if(rl!==last){last=rl;h+='<h3 style="margin:16px 0 6px;color:#c9a24a">'+(ROLE_L[rl]||rl)+'</h3>'}
+  const ed=stCanEdit(p)||p.id===session.id;const locked=!(meOwner||(rl!=='owner'&&rl!=='admin'));
+  const opts=roleOpts().concat(roleOpts().some(r=>r[0]===rl)?[]:[[rl,ROLE_L[rl]||rl]]);
+  const perms=p.perms||[];
+  h+='<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>'+esc(p.name||p.email)+'</b><div class="note" dir="ltr" style="text-align:right">'+esc(p.email)+'</div></div><div>'+badge(ROLE_L[rl]||rl,'gold')+' '+badge(p.approved?'فعال':'موقوف',p.approved?'':'bad')+'</div></div>';
+  h+='<div class="note" style="margin:6px 0">'+esc(ROLE_DESC[rl]||'')+'</div>';
+  h+='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0"><span id="pw-'+p.id+'" class="note" dir="ltr" style="min-width:110px">••••••••</span>';
+  if(!locked||p.id===session.id){h+='<button class="btn ghost sm" onclick="A.stPw(\''+p.id+'\',this)">عرض كلمة المرور</button><button class="btn ghost sm" onclick="A.stCopy(\''+p.id+'\')">نسخ</button><button class="btn ghost sm" onclick="A.userName(\''+p.id+'\')">الاسم</button><button class="btn ghost sm" onclick="A.userPw(\''+p.id+'\')">كلمة المرور</button><button class="btn ghost sm" onclick="A.userEmail(\''+p.id+'\')">البريد</button>'}
+  h+='</div>';
+  if(!locked&&rl!=='owner'&&p.id!==session.id){
+   h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0"><label class="note">الدور</label><select onchange="A.stRole(\''+p.id+'\',this.value)">'+opts.map(o=>'<option value="'+o[0]+'"'+(o[0]===rl?' selected':'')+'>'+o[1]+'</option>').join('')+'</select><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" '+(p.approved?'checked':'')+' onchange="A.stActive(\''+p.id+'\',this.checked)"> فعال</label></div>';
+   if(['supervisor','cashier','rep','user'].includes(rl)&&meOwner){
+    h+='<details style="margin-top:6px"><summary class="note" style="cursor:pointer">الصلاحيات ('+perms.length+')</summary><div style="display:grid;gap:4px;margin-top:6px">'+PGS.map(m=>'<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" '+(perms.includes(m)?'checked':'')+' onchange="A.stPerm(\''+p.id+'\',\''+m+'\',this.checked)"> يرى صفحة: '+NAV.find(n=>n[0]===m)[2]+'</label>').join('')+ACTS.map(a=>'<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" '+(perms.includes(a[0])?'checked':'')+' onchange="A.stPerm(\''+p.id+'\',\''+a[0]+'\',this.checked)"> يقدر: '+ST_ACTS[a[0]]+'</label>').join('')+'</div><div class="note" style="margin-top:4px">الصلاحيات الحساسة (الإلغاء، الحذف، تغيير الحالة) يفرضها الخادم حسب الدور.</div></details>'}
+  }
+  h+='</div>'});
+ return h}};
+A.stPw=async(id,btn)=>{const el=document.getElementById('pw-'+id);if(!el)return;if(btn.dataset.on==='1'){el.textContent='••••••••';btn.textContent='عرض كلمة المرور';btn.dataset.on='';return}const{data}=await SB.rpc('admin_get_password',{uid:id});if(!data||!data.ok){toast('غير مسموح',1);return}if(!data.known){el.textContent='غير معروفة، غيّرها';return}el.textContent=data.pw;el.dataset.v=data.pw;btn.textContent='إخفاء';btn.dataset.on='1'};
+A.stCopy=async id=>{const{data}=await SB.rpc('admin_get_password',{uid:id});if(!data||!data.ok||!data.known){toast('كلمة المرور غير معروفة، غيّرها',1);return}try{await navigator.clipboard.writeText(data.pw);toast('تم النسخ')}catch(e){const t=document.createElement('textarea');t.value=data.pw;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('تم النسخ')}catch(x){toast('تعذر النسخ',1)}t.remove()}};
+A.stRole=async(id,role)=>{const perms=PRESETS[role]?PRESETS[role].slice():[];const{error}=await SB.from('profiles').update({role,perms}).eq('id',id);if(error){toast(error.message==='OWNER_ONLY'?'هذا التغيير للمالك فقط':'تعذر الحفظ',1)}else toast('تم تغيير الدور');await loadProfiles();render()};
+A.stActive=async(id,on)=>{const{error}=await SB.from('profiles').update({approved:!!on}).eq('id',id);if(error)toast('تعذر الحفظ',1);else toast(on?'تم التفعيل':'تم الإيقاف');await loadProfiles();render()};
+A.stPerm=async(id,k,on)=>{const p=profiles.find(x=>x.id===id);if(!p)return;let perms=(p.perms||[]).filter(x=>x!==k);if(on)perms.push(k);const{error}=await SB.from('profiles').update({perms}).eq('id',id);if(error)toast('تعذر الحفظ',1);else{p.perms=perms;toast('تم الحفظ')}};
 </script></body></html>
