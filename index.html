@@ -1032,7 +1032,7 @@ document.addEventListener('touchend',()=>{if(y0==null)return;const d=dy,a=act;y0
 window.__ptr=go})();
 
 /* auto-update: when a newer build is deployed online, reload (APK reloads fetch the latest online copy) */
-const BUILD_ID="20261130034721";
+const BUILD_ID="20261130040134";
 async function checkUpdate(){try{if(document.hidden)return;const r=await fetch('https://7elhawary-art.github.io/mosuli-cloud/index.html?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/BUILD_ID="([0-9]+)"/);if(m&&m[1]!==BUILD_ID){const a=document.activeElement;if($('#modal')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){setTimeout(checkUpdate,60000);return}try{localStorage.setItem('mos_upd','1');if(session)sessionStorage.setItem('mos_keep','1')}catch(e){}location.reload()}}catch(e){}}
 
 /* native update policy: version.json {versionCode,released,graceDays,apk}; dismissible for graceDays then blocking */
@@ -1173,4 +1173,22 @@ A.stCopy=async id=>{const{data}=await SB.rpc('admin_get_password',{uid:id});if(!
 A.stRole=async(id,role)=>{const perms=PRESETS[role]?PRESETS[role].slice():[];const{error}=await SB.from('profiles').update({role,perms}).eq('id',id);if(error){toast(error.message==='OWNER_ONLY'?'هذا التغيير للمالك فقط':'تعذر الحفظ',1)}else toast('تم تغيير الدور');await loadProfiles();render()};
 A.stActive=async(id,on)=>{const{error}=await SB.from('profiles').update({approved:!!on}).eq('id',id);if(error)toast('تعذر الحفظ',1);else toast(on?'تم التفعيل':'تم الإيقاف');await loadProfiles();render()};
 A.stPerm=async(id,k,on)=>{const p=profiles.find(x=>x.id===id);if(!p)return;let perms=(p.perms||[]).filter(x=>x!==k);if(on)perms.push(k);const{error}=await SB.from('profiles').update({perms}).eq('id',id);if(error)toast('تعذر الحفظ',1);else{p.perms=perms;toast('تم الحفظ')}};
+(function(){
+ var A=window.MosuliAndroid;if(!A||!A.musicPlay||window.__mosMusic)return;window.__mosMusic=1;
+ var NAMES=['سكينة الرياض','عود وقانون','ناي الفيوم','ناي صوفي','ليالي المغرب'];
+ function st(){try{return JSON.parse(A.musicState())}catch(e){return{track:0,vol:.35,muted:false,playing:false}}}
+ var css=document.createElement('style');css.textContent='#mm-b{position:fixed;bottom:16px;left:14px;z-index:90;width:42px;height:42px;border-radius:50%;border:1px solid rgba(201,162,74,.6);background:rgba(17,17,19,.92);color:#c9a24a;font-size:20px;line-height:40px;text-align:center;padding:0;cursor:pointer}#mm-p{position:fixed;bottom:66px;left:14px;z-index:91;width:230px;max-width:calc(100vw - 28px);background:#151517;border:1px solid rgba(201,162,74,.5);border-radius:14px;padding:12px;color:#eee;font-family:inherit;direction:rtl;display:none;box-shadow:0 8px 30px rgba(0,0,0,.6)}#mm-p.on{display:block}#mm-p h4{margin:0 0 8px;font-size:14px;color:#c9a24a}#mm-p input[type=range]{width:100%;margin:6px 0 10px}#mm-p .t{display:block;width:100%;text-align:right;background:none;border:0;color:#ddd;padding:7px 4px;font-size:13px;font-family:inherit;border-radius:8px;cursor:pointer}#mm-p .t.a{background:rgba(201,162,74,.18);color:#fff}#mm-p .m{display:flex;justify-content:space-between;align-items:center;font-size:13px}';
+ document.head.appendChild(css);
+ var b=document.createElement('button');b.id='mm-b';b.setAttribute('aria-label','الموسيقى');document.body.appendChild(b);
+ var p=document.createElement('div');p.id='mm-p';document.body.appendChild(p);
+ function paint(){var s=st();b.textContent=(s.muted||s.vol<=0.001)?'\uD83D\uDD07':'\uD83D\uDD0A';
+  p.innerHTML='<h4>الموسيقى</h4><div class="m"><span>الصوت</span><button class="t" id="mm-m" style="width:auto;padding:4px 10px">'+(s.muted?'تشغيل':'كتم')+'</button></div><input type="range" id="mm-v" min="0" max="100" value="'+Math.round(s.vol*100)+'">'+NAMES.map(function(n,i){return'<button class="t'+(i===s.track?' a':'')+'" data-i="'+i+'">'+n+'</button>'}).join('');
+  p.querySelector('#mm-v').oninput=function(){A.musicVolume(this.value/100);var s2=st();b.textContent=(s2.muted||s2.vol<=0.001)?'\uD83D\uDD07':'\uD83D\uDD0A'};
+  p.querySelector('#mm-m').onclick=function(){A.musicMute(!st().muted);paint()};
+  [].forEach.call(p.querySelectorAll('.t[data-i]'),function(x){x.onclick=function(){A.musicTrack(+x.dataset.i);A.musicPlay();paint()}})}
+ b.onclick=function(){paint();p.classList.toggle('on')};
+ document.addEventListener('click',function(e){if(!p.contains(e.target)&&e.target!==b)p.classList.remove('on')});
+ paint();
+ setTimeout(function(){try{if(!st().muted)A.musicPlay();paint()}catch(e){}},3000);
+})();
 </script></body></html>
