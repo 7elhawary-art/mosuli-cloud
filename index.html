@@ -1032,7 +1032,7 @@ document.addEventListener('touchend',()=>{if(y0==null)return;const d=dy,a=act;y0
 window.__ptr=go})();
 
 /* auto-update: when a newer build is deployed online, reload (APK reloads fetch the latest online copy) */
-const BUILD_ID="20261130024740";
+const BUILD_ID="20261130025610";
 async function checkUpdate(){try{if(document.hidden)return;const r=await fetch('https://7elhawary-art.github.io/mosuli-cloud/index.html?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/BUILD_ID="([0-9]+)"/);if(m&&m[1]!==BUILD_ID){const a=document.activeElement;if($('#modal')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){setTimeout(checkUpdate,60000);return}try{localStorage.setItem('mos_upd','1');if(session)sessionStorage.setItem('mos_keep','1')}catch(e){}location.reload()}}catch(e){}}
 
 /* native update policy: version.json {versionCode,released,graceDays,apk}; dismissible for graceDays then blocking */
@@ -1133,7 +1133,7 @@ function ntCards(){try{if(typeof session==='undefined'||!session||!window.Mosuli
  if(!i.enabled)h+='<div class="card" style="margin-bottom:10px;border-color:#c9a24a"><h3>فعّل الإشعارات</h3><div class="note" style="margin:6px 0">'+(RS[i.reason]||'الإشعارات غير مفعّلة')+'</div><button class="btn" id="nt-b1">'+(i.canAsk?'السماح بالإشعارات':'فتح إعدادات الإشعارات')+'</button></div>';
  if(!i.battery||i.autostart===false)h+='<div class="card" style="margin-bottom:10px;border-color:#c9a24a"><h3>اسمح للتطبيق بالعمل في الخلفية</h3><div class="note" style="margin:6px 0">عشان توصلك التنبيهات والتطبيق مقفول.</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+(!i.battery?'<button class="btn" id="nt-b2">استثناء من توفير البطارية</button>':'')+(i.autostart===false?'<button class="btn ghost" id="nt-b3">التشغيل التلقائي</button>':'')+'</div></div>';
  if(box.dataset.h!==h){box.dataset.h=h;box.innerHTML=h;const g=id=>document.getElementById(id);if(g('nt-b1'))g('nt-b1').onclick=()=>{i.canAsk?MosuliAndroid.requestNotifPermission():MosuliAndroid.openNotificationSettings()};if(g('nt-b2'))g('nt-b2').onclick=()=>MosuliAndroid.openBatterySettings();if(g('nt-b3'))g('nt-b3').onclick=()=>MosuliAndroid.openAutostartSettings()}}catch(e){}}
-window.onAppResume=()=>{try{ntCards();bioSide()}catch(e){}};window.onNotif=r=>{try{setTimeout(ntCards,400)}catch(e){}};
+window.onAppResume=()=>{try{ntCards();bioSide()}catch(e){}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(ntCards,300)});window.onNotif=r=>{try{setTimeout(ntCards,400)}catch(e){}};
 try{new MutationObserver(ntCards).observe(document.body,{childList:true,subtree:true})}catch(e){}
 function verLine(){try{const A=window.MosuliAndroid;if(!A||!A.getVersionCode)return'';let ps='';const i=ntInfo();if(i){const RS={OK:'مفعّلة',PERMISSION_DENIED:'غير مفعّلة: إذن الإشعارات مرفوض',APP_BLOCKED:'غير مفعّلة: الإشعارات متوقفة للتطبيق',CHANNEL_OFF:'غير مفعّلة: القناة مغلقة'};ps=' · التنبيهات: '+(RS[i.reason]||i.reason)+(i.battery?'':' · البطارية: مقيّدة')}return '<div style="font-size:11px;opacity:.7;margin-top:4px;font-weight:400">نسخة التطبيق '+A.getVersionCode()+ps+'</div>'}catch(e){return''}}
 
