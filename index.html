@@ -1032,7 +1032,7 @@ document.addEventListener('touchend',()=>{if(y0==null)return;const d=dy,a=act;y0
 window.__ptr=go})();
 
 /* auto-update: when a newer build is deployed online, reload (APK reloads fetch the latest online copy) */
-const BUILD_ID="20261130020910";
+const BUILD_ID="20261130021154";
 async function checkUpdate(){try{if(document.hidden)return;const r=await fetch('https://7elhawary-art.github.io/mosuli-cloud/index.html?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/BUILD_ID="([0-9]+)"/);if(m&&m[1]!==BUILD_ID){const a=document.activeElement;if($('#modal')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){setTimeout(checkUpdate,60000);return}try{localStorage.setItem('mos_upd','1');if(session)sessionStorage.setItem('mos_keep','1')}catch(e){}location.reload()}}catch(e){}}
 
 /* native update policy: version.json {versionCode,released,graceDays,apk}; dismissible for graceDays then blocking */
@@ -1058,4 +1058,9 @@ function rtFix(){try{document.querySelectorAll('.content table:not(.rt)').forEac
 try{new MutationObserver(()=>{clearTimeout(window.__rt);window.__rt=setTimeout(rtFix,30)}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 
 function verLine(){try{const A=window.MosuliAndroid;if(!A||!A.getVersionCode)return'';return '<div style="font-size:11px;opacity:.7;margin-top:4px;font-weight:400">نسخة التطبيق '+A.getVersionCode()+'</div>'}catch(e){return''}}
+
+/* fingerprint: persistent enable entry in the side menu (APK only), asks for the password once */
+function bioSide(){try{if(!BIO()||typeof session==='undefined'||!session)return;const nav=document.querySelector('#side .nav');if(!nav)return;let a=document.getElementById('bio-side');const en=MosuliAndroid.bioEnabled();if(en){if(a)a.remove();return}if(a)return;a=document.createElement('a');a.id='bio-side';a.href='javascript:void 0';a.innerHTML='<span class="ic">☝</span>تفعيل الدخول بالبصمة';a.onclick=()=>{try{document.getElementById('side').classList.remove('open')}catch(e){}modal('<h3 style="margin:0 0 8px">تفعيل الدخول بالبصمة</h3><div class="note" style="margin-bottom:10px">اكتب كلمة المرور مرة واحدة، وبعدها تدخل ببصمتك.</div><input id="bio-pw" type="password" autocomplete="current-password" placeholder="كلمة المرور" style="width:100%;margin-bottom:6px"><div id="bio-er" class="note" style="color:#e66;min-height:18px"></div><div style="display:flex;gap:8px"><button class="btn" id="bio-go">تفعيل</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>');setTimeout(()=>{const g=document.getElementById('bio-go');if(g)g.onclick=async()=>{const pw=document.getElementById('bio-pw').value;const er=document.getElementById('bio-er');if(!pw){er.textContent='اكتب كلمة المرور';return}er.textContent='جارٍ التحقق...';try{const u=(session.username||'').toLowerCase();const{data:{session:s0}}=await SB.auth.getSession();const{error}=await SB.auth.signInWithPassword({email:u,password:pw});if(error){er.textContent='كلمة المرور غير صحيحة';return}closeModal();MosuliAndroid.bioEnable(JSON.stringify({u:u,p:pw}))}catch(e){er.textContent='تعذر التحقق، حاول تاني'}}},100)};nav.appendChild(a)}catch(e){}}
+try{new MutationObserver(bioSide).observe(document.body,{childList:true,subtree:true})}catch(e){}
+const _onBio=window.onBio;window.onBio=r=>{_onBio(r);try{if(r.op==='enable')setTimeout(bioSide,300)}catch(e){}};
 </script></body></html>
