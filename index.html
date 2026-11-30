@@ -1032,7 +1032,7 @@ document.addEventListener('touchend',()=>{if(y0==null)return;const d=dy,a=act;y0
 window.__ptr=go})();
 
 /* auto-update: when a newer build is deployed online, reload (APK reloads fetch the latest online copy) */
-const BUILD_ID="20261130022756";
+const BUILD_ID="20261130023603";
 async function checkUpdate(){try{if(document.hidden)return;const r=await fetch('https://7elhawary-art.github.io/mosuli-cloud/index.html?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/BUILD_ID="([0-9]+)"/);if(m&&m[1]!==BUILD_ID){const a=document.activeElement;if($('#modal')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){setTimeout(checkUpdate,60000);return}try{localStorage.setItem('mos_upd','1');if(session)sessionStorage.setItem('mos_keep','1')}catch(e){}location.reload()}}catch(e){}}
 
 /* native update policy: version.json {versionCode,released,graceDays,apk}; dismissible for graceDays then blocking */
@@ -1090,4 +1090,16 @@ A.userPw=id=>{const u=byId(db.users,id);acctForm('تغيير كلمة المرو
 A.myAccount=()=>{try{document.getElementById('side').classList.remove('open')}catch(e){}acctForm('حسابي',session.id,true,true,session.username)};
 function acctSide(){try{if(typeof session==='undefined'||!session)return;const nav=document.querySelector('#side .nav');if(!nav||document.getElementById('acct-side'))return;const a=document.createElement('a');a.id='acct-side';a.href='javascript:void 0';a.innerHTML='<span class="ic">☺</span>حسابي';a.onclick=()=>A.myAccount();nav.insertBefore(a,nav.firstChild)}catch(e){}}
 try{new MutationObserver(acctSide).observe(document.body,{childList:true,subtree:true})}catch(e){}
+
+/* push notifications (APK): register this device with the backend and start the native background poller */
+async function pushArmAdmin(){try{const A=window.MosuliAndroid;if(!A||typeof A.pushSecret!=='function'||!session||session.role!=='admin')return;const s=A.pushSecret();const{data}=await SB.rpc('push_register_admin',{secret:s});if(data&&data.ok)A.pushArm(MOS_CLOUD.url,MOS_CLOUD.key,'admin',data.max)}catch(e){}}
+(function(){const _e2=enter;enter=async function(){const r=await _e2.apply(this,arguments);try{setTimeout(pushArmAdmin,1500)}catch(e){}return r};
+const _lo=A.logout;A.logout=async function(){try{if(window.MosuliAndroid&&MosuliAndroid.pushDisarm)MosuliAndroid.pushDisarm()}catch(e){}return _lo.apply(this,arguments)}})();
+/* bell: events that are not new orders (orders already alert on their own) */
+async function feedPoll(){try{if(!session||session.role!=='admin')return;let last=localStorage.getItem('mos_pf');const{data}=await SB.rpc('admin_push_feed',{since:last?+last:0});if(!data||!data.ok)return;if(last===null){localStorage.setItem('mos_pf',String(data.max||0));return}let mx=+last;(data.events||[]).forEach(e=>{if(e.id>mx)mx=e.id;if(e.kind!=='order'){addNote(e.title+': '+e.body);toast('🔔 '+e.title+': '+e.body,0,8000)}});localStorage.setItem('mos_pf',String(mx))}catch(e){}}
+setInterval(feedPoll,45000);
+/* forgot-password link on the login screen: changes nothing, only notifies the manager */
+function forgotLink(){try{const p=document.getElementById('li_p');if(!p||document.getElementById('fg-link'))return;const f=p.closest('.fld')||p.parentElement;const a=document.createElement('a');a.id='fg-link';a.href='javascript:void 0';a.textContent='نسيت كلمة المرور؟';a.style.cssText='display:block;text-align:center;margin-top:10px;font-size:13px;color:#c9a24a';a.onclick=()=>{const cur=(document.getElementById('li_u')||{}).value||'';modal('<h3 style="margin:0 0 8px">نسيت كلمة المرور؟</h3><div class="note" style="margin-bottom:10px">اكتب بريدك وسيصل المدير إشعار ليغيّر لك كلمة المرور. لن يتغير شيء الآن.</div><input id="fg-e" type="email" value="'+esc(cur)+'" placeholder="البريد الإلكتروني" style="width:100%;margin-bottom:6px"><div id="fg-m" class="note" style="min-height:18px"></div><div style="display:flex;gap:8px"><button class="btn" id="fg-go">إبلاغ المدير</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>');setTimeout(()=>{const g=document.getElementById('fg-go');if(g)g.onclick=async()=>{const e=document.getElementById('fg-e').value.trim().toLowerCase();const m=document.getElementById('fg-m');if(!/^\S+@\S+\.\S+$/.test(e)){m.style.color='#e66';m.textContent='اكتب بريدًا صحيحًا';return}g.disabled=true;try{await SB.rpc('auth_forgot_notify',{ident:e})}catch(x){}m.style.color='#8c8';m.textContent='تم إبلاغ المدير. سيغيّر لك كلمة المرور من الإعدادات.'}},100)};f.insertAdjacentElement('afterend',a)}catch(e){}}
+try{new MutationObserver(forgotLink).observe(document.body,{childList:true,subtree:true})}catch(e){}
+function verLine(){try{const A=window.MosuliAndroid;if(!A||!A.getVersionCode)return'';let ps='';try{if(A.pushState){const s=A.pushState();ps=' · التنبيهات: '+(s.indexOf('ON')===0?(s.indexOf('NOPERM')>0?'اسمح بالإشعارات من إعدادات الموبايل':'مفعّلة'):'غير مفعّلة')}}catch(e){}return '<div style="font-size:11px;opacity:.7;margin-top:4px;font-weight:400">نسخة التطبيق '+A.getVersionCode()+ps+'</div>'}catch(e){return''}}
 </script></body></html>
