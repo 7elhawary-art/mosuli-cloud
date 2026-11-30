@@ -169,7 +169,7 @@ function txLog(kind,item,label,type,qty,unit,note){db.tx.unshift({id:uid(),ts:ne
 const byId=(arr,id)=>arr.find(x=>x.id===id);
 const matName=id=>{const m=byId(db.materials,id);return m?m.name:'?'};
 const catName=id=>{const c=byId(db.categories,id);return c?(lang==='ar'?c.ar:c.en||c.ar):''};
-const prodName=p=>p?(lang==='ar'?(p.nameAr||p.nameEn):(p.nameEn||p.nameAr)):'?';
+const prodName=p=>p?(lang==='ar'?(p.nameAr||p.nameEn):(p.nameEn||p.nameAr)):'—';
 const custName=id=>{const c=byId(db.customers,id);return c?c.name:L('عميل محذوف','Deleted customer')};
 const oilNames=()=>[...new Set(db.oils.map(o=>o.name))];
 const oilTotal=n=>db.oils.filter(o=>o.name===n).reduce((s,o)=>s+o.remaining,0);
@@ -242,7 +242,7 @@ const FUL=['Shipped','Delivered'];
 const ORD_ST=['New','Confirmed','Preparing','Shipped','Delivered','Cancelled','Returned'];
 const ordSt=s=>({New:L('جديد','New'),Confirmed:L('مؤكد','Confirmed'),Preparing:L('قيد التجهيز','Preparing'),Shipped:L('تم الشحن','Shipped'),Delivered:L('تم التسليم','Delivered'),Cancelled:L('ملغي','Cancelled'),Returned:L('مرتجع','Returned')})[s]||s;
 const PAYM=['Cash','Bank transfer','Mobile wallet','Cash on delivery'];
-const payM=s=>({'Cash':L('نقدي','Cash'),'Bank transfer':L('تحويل بنكي','Bank transfer'),'Mobile wallet':L('محفظة إلكترونية','Mobile wallet'),'Cash on delivery':L('الدفع عند الاستلام','Cash on delivery')})[s]||s;
+const payM=s=>({'Cash':L('نقدي','Cash'),'Bank transfer':L('تحويل بنكي','Bank transfer'),'Mobile wallet':L('محفظة إلكترونية','Mobile wallet'),'Cash on delivery':L('الدفع عند الاستلام','Cash on delivery')})[s]||s||'—';
 const payS=s=>({unpaid:L('غير مدفوع','Unpaid'),partial:L('مدفوع جزئياً','Partial'),paid:L('مدفوع','Paid')})[s]||s;
 const orderTotal=o=>{const sub=o.items.reduce((s,i)=>s+i.qty*i.price,0);return Math.max(0,sub-(num(o.discount)||0))+(num(o.shipping)||0)};
 const orderSub=o=>o.items.reduce((s,i)=>s+i.qty*i.price,0);
@@ -1037,7 +1037,7 @@ document.addEventListener('touchend',()=>{if(y0==null)return;const d=dy,a=act;y0
 window.__ptr=go})();
 
 /* auto-update: when a newer build is deployed online, reload (APK reloads fetch the latest online copy) */
-const BUILD_ID="20261130083506";
+const BUILD_ID="20261130083917";
 async function checkUpdate(){try{if(document.hidden)return;const r=await fetch('https://7elhawary-art.github.io/mosuli-cloud/index.html?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/BUILD_ID="([0-9]+)"/);if(m&&m[1]!==BUILD_ID){const a=document.activeElement;if($('#modal')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){setTimeout(checkUpdate,60000);return}try{localStorage.setItem('mos_upd','1');if(session)sessionStorage.setItem('mos_keep','1')}catch(e){}location.reload()}}catch(e){}}
 
 /* native update policy: version.json {versionCode,released,graceDays,apk}; dismissible for graceDays then blocking */
@@ -1144,7 +1144,7 @@ function ntCards(){try{if(typeof session==='undefined'||!session)return;
  if(box.dataset.h!==h){box.dataset.h=h;box.innerHTML=h;const g=id=>document.getElementById(id);if(g('nt-b1'))g('nt-b1').onclick=()=>{i.canAsk?MosuliAndroid.requestNotifPermission():MosuliAndroid.openNotificationSettings()};if(g('nt-b2'))g('nt-b2').onclick=()=>MosuliAndroid.openBatterySettings();if(g('nt-b3'))g('nt-b3').onclick=()=>MosuliAndroid.openAutostartSettings();if(g('nt-b4'))g('nt-b4').onclick=()=>{try{localStorage.setItem('mos_bg_dis','1')}catch(e){}ntCards()}}}catch(e){}}
 window.onAppResume=()=>{try{ntCards();bioSide()}catch(e){}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(ntCards,300)});window.onNotif=r=>{try{setTimeout(ntCards,400)}catch(e){}};
 try{new MutationObserver(ntCards).observe(document.body,{childList:true,subtree:true})}catch(e){}
-function verLine(){try{const A=window.MosuliAndroid;if(!A||!A.getVersionCode)return'';let ps='';const i=ntInfo();if(i){const RS={OK:'مفعّلة',PERMISSION_DENIED:'غير مفعّلة: إذن الإشعارات مرفوض',APP_BLOCKED:'غير مفعّلة: الإشعارات متوقفة للتطبيق',CHANNEL_OFF:'غير مفعّلة: القناة مغلقة'};ps=' · التنبيهات: '+(RS[i.reason]||i.reason)+(i.battery?'':' · البطارية: مقيّدة')}return '<div style="font-size:11px;opacity:.7;margin-top:4px;font-weight:400">نسخة التطبيق '+A.getVersionCode()+ps+'</div>'}catch(e){return''}}
+function verLine(){try{const A=window.MosuliAndroid;if(!A||!A.getVersionCode)return'';let ps='';const i=ntInfo();if(i){const RS={OK:'مفعّلة',PERMISSION_DENIED:'غير مفعّلة: إذن الإشعارات مرفوض',APP_BLOCKED:'غير مفعّلة: الإشعارات متوقفة للتطبيق',CHANNEL_OFF:'غير مفعّلة: القناة مغلقة'};ps=' · التنبيهات: '+(RS[i.reason]||i.reason||'—')+(i.battery===false?' · البطارية: مقيّدة':'')}return '<div style="font-size:11px;opacity:.7;margin-top:4px;font-weight:400">نسخة التطبيق '+A.getVersionCode()+ps+'</div>'}catch(e){return''}}
 
 /* notification tones (APK) */
 const TONES=['رنين كلاسيكي','بخّة عطر أ','بخّة عطر ب','بخّة عطر ج','صوت: «عطرك وصلك!»','صوت: «طلب جديد وصلك، عطر جديد في الطريق»'];
