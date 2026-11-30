@@ -979,7 +979,7 @@ function notesSet(a){try{localStorage.setItem('mos_notes',JSON.stringify(a.slice
 function notesUnread(){return notesGet().filter(n=>!n.read).length}
 function bellUpdate(){const e=document.getElementById('bellc');if(!e)return;const n=notesUnread();e.textContent=n;e.style.display=n?'':'none'}
 function addNote(msg){const a=notesGet();a.unshift({id:Date.now()+Math.random(),msg:String(msg),ts:Date.now(),read:false});notesSet(a);bellUpdate()}
-function openNotes(){const a=notesGet();const un=a.filter(n=>!n.read).length;const h=a.length?a.map(n=>'<div style="padding:10px 4px;border-bottom:1px solid var(--line);'+(n.read?'opacity:.6':'font-weight:600')+'"><div>'+esc(n.msg)+'</div><div class="note" style="font-size:12px">'+new Date(n.ts).toLocaleString('ar-EG')+'</div></div>').join(''):'<div class="note" style="padding:14px">لا توجد إشعارات</div>';modal('<h3 style="margin:0 0 8px">الإشعارات'+(un?' ('+un+' جديد)':'')+'</h3><div style="max-height:60vh;overflow:auto">'+h+'</div><div style="margin-top:10px"><button class="btn" onclick="closeModal()">إغلاق</button></div>');notesSet(a.map(n=>({...n,read:true})));bellUpdate()}
+function openNotes(){const a=notesGet();const un=a.filter(n=>!n.read).length;const h=a.length?a.map(n=>'<div onclick="A.noteGo(\''+n.id+'\')" style="cursor:pointer;padding:10px 4px;border-bottom:1px solid var(--line);'+(n.read?'opacity:.6':'font-weight:600')+'"><div>'+esc(n.msg)+'</div><div class="note" style="font-size:12px">'+new Date(n.ts).toLocaleString('ar-EG')+'</div></div>').join(''):'<div class="note" style="padding:14px">لا توجد إشعارات</div>';modal('<h3 style="margin:0 0 8px">الإشعارات'+(un?' ('+un+' جديد)':'')+'</h3><div style="max-height:60vh;overflow:auto">'+h+'</div><div style="margin-top:10px"><button class="btn" onclick="closeModal()">إغلاق</button></div>');notesSet(a.map(n=>({...n,read:true})));bellUpdate()}
 function newOrderAlert(o,n,c){try{if(!session||!(session.role==='admin'||(session.perms||[]).includes('orders')))return;
  const ar=(typeof lang==='undefined'||lang==='ar');const msg=c?(ar?'❌ العميل ألغى الطلب '+o.no+' · '+(typeof money==='function'?money(orderTotal(o)):''):'❌ Customer cancelled '+o.no):o?(ar?'🔔 طلب جديد من المتجر '+o.no+' · '+(typeof money==='function'?money(orderTotal(o)):''):'🔔 New store order '+o.no):(ar?'🔔 عندك '+n+' طلب جديد من المتجر ينتظر المراجعة':'🔔 '+n+' new store order(s) waiting');
  playSnd('neworder',()=>{try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C();[0,0.22,0.44].forEach((d,i)=>{const os=c.createOscillator(),g=c.createGain();os.frequency.value=[784,988,1318][i];os.connect(g);g.connect(c.destination);g.gain.setValueAtTime(0.0001,c.currentTime+d);g.gain.exponentialRampToValueAtTime(0.35,c.currentTime+d+0.03);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+d+0.4);os.start(c.currentTime+d);os.stop(c.currentTime+d+0.45)})}}catch(e){}})
@@ -1059,7 +1059,7 @@ document.addEventListener('touchend',()=>{if(y0==null)return;const d=dy,a=act;y0
 window.__ptr=go})();
 
 /* auto-update: when a newer build is deployed online, reload (APK reloads fetch the latest online copy) */
-const BUILD_ID="20261130161343";
+const BUILD_ID="20261130161746";
 async function checkUpdate(){try{if(document.hidden)return;const r=await fetch('https://7elhawary-art.github.io/mosuli-cloud/index.html?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/BUILD_ID="([0-9]+)"/);if(m&&m[1]!==BUILD_ID){const a=document.activeElement;if($('#modal')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){setTimeout(checkUpdate,60000);return}try{localStorage.setItem('mos_upd','1');if(session)sessionStorage.setItem('mos_keep','1')}catch(e){}location.reload()}}catch(e){}}
 
 /* native update policy: version.json {versionCode,released,graceDays,apk}; dismissible for graceDays then blocking */
@@ -1333,4 +1333,12 @@ try{const _d0=PAGES.dashboard.render;PAGES.dashboard.render=function(){let h=_d0
 try{const _mr2=mergeRow;mergeRow=function(){const r=_mr2.apply(this,arguments);if(r)cacheDirty=true;return r}}catch(e){}
 try{const _ds=doSave;doSave=async function(){const r=await _ds.apply(this,arguments);cacheDirty=true;return r}}catch(e){}
 try{const _lo2=A.logout;A.logout=async function(){try{localStorage.removeItem('mos_rc')}catch(e){}return _lo2.apply(this,arguments)}}catch(e){}
+
+/* ===== notification tap: open the item's page ===== */
+let NOTE_HL=null;
+function noteTarget(msg){msg=String(msg||'');const m=msg.match(/ORD-[A-Za-z0-9]+/);const no=m?m[0]:null;if(/مرتجع|return/i.test(msg))return{r:'returns',no};if(/ملخص|summary/i.test(msg)&&!no)return{r:'dashboard',no:null};if(no)return{r:'orders',no};if(/طلب جديد|new store order/i.test(msg))return{r:'orders',no:null};return{r:'dashboard',no:null}}
+function noteApplyHL(){try{if(!NOTE_HL)return;const h=NOTE_HL;if(route()!==h.r)return;if(!h.no){NOTE_HL=null;return}const rows=[...document.querySelectorAll('tr,.card')].filter(e=>e.textContent.includes(h.no)&&!e.querySelector('table'));const tr=rows.find(e=>e.tagName==='TR')||rows[rows.length-1];if(tr){tr.classList.add('neword');try{tr.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}setTimeout(()=>{try{tr.classList.remove('neword')}catch(e){}},6000);NOTE_HL=null}}catch(e){}}
+A.noteGo=id=>{try{const n=notesGet().find(x=>String(x.id)===String(id));const t=noteTarget(n&&n.msg);closeModal();if(t.no&&(t.r==='orders')){UI.q.orders='';UI.q.orders_st='';UI.q.orders_ps=''}NOTE_HL=t;if(route()===t.r)render();else go(t.r);setTimeout(noteApplyHL,150);setTimeout(noteApplyHL,700)}catch(e){}};
+try{const _rn2=render;render=function(){const r=_rn2.apply(this,arguments);if(NOTE_HL)setTimeout(noteApplyHL,50);return r}}catch(e){}
+try{const st2=document.createElement('style');st2.textContent='tr.neword td{background:rgba(201,162,74,.28)!important}';document.head.appendChild(st2)}catch(e){}
 </script></body></html>
