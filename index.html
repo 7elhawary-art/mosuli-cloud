@@ -1059,7 +1059,7 @@ document.addEventListener('touchend',()=>{if(y0==null)return;const d=dy,a=act;y0
 window.__ptr=go})();
 
 /* auto-update: when a newer build is deployed online, reload (APK reloads fetch the latest online copy) */
-const BUILD_ID="20261130161746";
+const BUILD_ID="20261130162529";
 async function checkUpdate(){try{if(document.hidden)return;const r=await fetch('https://7elhawary-art.github.io/mosuli-cloud/index.html?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/BUILD_ID="([0-9]+)"/);if(m&&m[1]!==BUILD_ID){const a=document.activeElement;if($('#modal')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){setTimeout(checkUpdate,60000);return}try{localStorage.setItem('mos_upd','1');if(session)sessionStorage.setItem('mos_keep','1')}catch(e){}location.reload()}}catch(e){}}
 
 /* native update policy: version.json {versionCode,released,graceDays,apk}; dismissible for graceDays then blocking */
@@ -1341,4 +1341,6 @@ function noteApplyHL(){try{if(!NOTE_HL)return;const h=NOTE_HL;if(route()!==h.r)r
 A.noteGo=id=>{try{const n=notesGet().find(x=>String(x.id)===String(id));const t=noteTarget(n&&n.msg);closeModal();if(t.no&&(t.r==='orders')){UI.q.orders='';UI.q.orders_st='';UI.q.orders_ps=''}NOTE_HL=t;if(route()===t.r)render();else go(t.r);setTimeout(noteApplyHL,150);setTimeout(noteApplyHL,700)}catch(e){}};
 try{const _rn2=render;render=function(){const r=_rn2.apply(this,arguments);if(NOTE_HL)setTimeout(noteApplyHL,50);return r}}catch(e){}
 try{const st2=document.createElement('style');st2.textContent='tr.neword td{background:rgba(201,162,74,.28)!important}';document.head.appendChild(st2)}catch(e){}
+/* push tap (APK 16): open the target page for the tapped notification */
+window.noteTap=function(msg,id){try{if(!session)return false;const k='mos_nt'+id;if(id&&sessionStorage.getItem(k))return true;if(id)sessionStorage.setItem(k,'1');const t=noteTarget(msg);try{closeModal()}catch(e){}if(t.r==='orders'){UI.q.orders='';UI.q.orders_st='';UI.q.orders_ps=''}NOTE_HL=t;if(route()===t.r)render();else go(t.r);setTimeout(noteApplyHL,150);setTimeout(noteApplyHL,700);return true}catch(e){return false}};
 </script></body></html>
