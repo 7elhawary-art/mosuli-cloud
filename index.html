@@ -1034,7 +1034,7 @@ document.addEventListener('touchend',()=>{if(y0==null)return;const d=dy,a=act;y0
 window.__ptr=go})();
 
 /* auto-update: when a newer build is deployed online, reload (APK reloads fetch the latest online copy) */
-const BUILD_ID="20261130040632";
+const BUILD_ID="20261130040937";
 async function checkUpdate(){try{if(document.hidden)return;const r=await fetch('https://7elhawary-art.github.io/mosuli-cloud/index.html?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/BUILD_ID="([0-9]+)"/);if(m&&m[1]!==BUILD_ID){const a=document.activeElement;if($('#modal')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){setTimeout(checkUpdate,60000);return}try{localStorage.setItem('mos_upd','1');if(session)sessionStorage.setItem('mos_keep','1')}catch(e){}location.reload()}}catch(e){}}
 
 /* native update policy: version.json {versionCode,released,graceDays,apk}; dismissible for graceDays then blocking */
@@ -1158,7 +1158,7 @@ PAGES.staff={render(){
   const ed=stCanEdit(p)||p.id===session.id;const locked=!(meOwner||(rl!=='owner'&&rl!=='admin'));
   const opts=roleOpts().concat(roleOpts().some(r=>r[0]===rl)?[]:[[rl,ROLE_L[rl]||rl]]);
   const perms=p.perms||[];
-  h+='<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>'+esc(p.name||p.email)+'</b><div class="note" dir="ltr" style="text-align:right">'+esc(p.email)+'</div></div><div>'+badge(ROLE_L[rl]||rl,'gold')+' '+badge(p.approved?'فعال':'موقوف',p.approved?'':'bad')+'</div></div>';
+  h+='<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div style="display:flex;gap:10px;align-items:center">'+avHtml(p.avatar,p.name||p.email,40)+'<div><b>'+esc(p.name||p.email)+'</b><div class="note" dir="ltr" style="text-align:right">'+esc(p.email)+'</div></div></div><div>'+badge(ROLE_L[rl]||rl,'gold')+' '+badge(p.approved?'فعال':'موقوف',p.approved?'':'bad')+'</div></div>';
   h+='<div class="note" style="margin:6px 0">'+esc(ROLE_DESC[rl]||'')+'</div>';
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0"><span id="pw-'+p.id+'" class="note" dir="ltr" style="min-width:110px">••••••••</span>';
   if(!locked||p.id===session.id){h+='<button class="btn ghost sm" onclick="A.stPw(\''+p.id+'\',this)">عرض كلمة المرور</button><button class="btn ghost sm" onclick="A.stCopy(\''+p.id+'\')">نسخ</button><button class="btn ghost sm" onclick="A.userName(\''+p.id+'\')">الاسم</button><button class="btn ghost sm" onclick="A.userPw(\''+p.id+'\')">كلمة المرور</button><button class="btn ghost sm" onclick="A.userEmail(\''+p.id+'\')">البريد</button>'}
@@ -1193,4 +1193,17 @@ A.stPerm=async(id,k,on)=>{const p=profiles.find(x=>x.id===id);if(!p)return;let p
  paint();
  setTimeout(function(){try{if(!st().muted)A.musicPlay();paint()}catch(e){}},3000);
 })();
+
+/* ===== staff avatars ===== */
+function avHtml(img,nm,sz){sz=sz||36;const st='width:'+sz+'px;height:'+sz+'px;border-radius:50%;flex:none;object-fit:cover;border:1px solid rgba(201,162,74,.6);';if(img)return '<img class="av" alt="" src="'+img+'" style="'+st+'">';const ch=String(nm||'?').trim().charAt(0).toUpperCase()||'?';return '<span class="av" style="'+st+'display:inline-flex;align-items:center;justify-content:center;background:#1b1b1e;color:#c9a24a;font-size:'+Math.round(sz*.45)+'px">'+esc(ch)+'</span>'}
+function myAv(){try{const p=profiles.find(x=>x.id===session.id)||profile||{};return p.avatar||''}catch(e){return ''}}
+function avResize(src,cb){const im=new Image();im.onload=()=>{const S=192,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');const m=Math.min(im.width,im.height),sx=(im.width-m)/2,sy=(im.height-m)/2;x.fillStyle='#fff';x.fillRect(0,0,S,S);x.drawImage(im,sx,sy,m,m,0,0,S,S);cb(c.toDataURL('image/jpeg',.82))};im.onerror=()=>cb(null);im.src=src}
+async function avSave(url){if(!url){toast('تعذر قراءة الصورة',1);return}const{data,error}=await SB.rpc('set_my_avatar',{img:url});if(error||!data||!data.ok){toast('تعذر حفظ الصورة',1);return}try{const p=profiles.find(x=>x.id===session.id);if(p)p.avatar=url;if(profile)profile.avatar=url}catch(e){}toast('تم تغيير الصورة');avPaint();try{render()}catch(e){}}
+A.pickAvatar=()=>{try{document.getElementById('side').classList.remove('open')}catch(e){}
+ const AN=window.MosuliAndroid;if(AN&&AN.pickImages){window.onPickedImages=arr=>{if(!arr||!arr.length){toast('لم يتم اختيار صورة',1);return}avResize(arr[0],avSave)};AN.pickImages(1);return}
+ const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>avResize(r.result,avSave);r.readAsDataURL(f)};i.click()};
+function avPaint(){try{if(typeof session==='undefined'||!session)return;const top=document.querySelector('.main .top');if(top){let e=document.getElementById('av-top');if(!e){e=document.createElement('span');e.id='av-top';e.style.cssText='cursor:pointer;display:inline-flex';e.onclick=()=>A.pickAvatar();const sp=top.querySelector('.sp');top.insertBefore(e,sp||null)}const h=avHtml(myAv(),session.name,30);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}
+ const nav=document.querySelector('#side .nav');if(nav){let e=document.getElementById('av-side');if(!e){e=document.createElement('a');e.id='av-side';e.href='javascript:void 0';e.onclick=()=>A.pickAvatar();nav.insertBefore(e,nav.firstChild)}const h='<span style="display:inline-flex;margin-inline-end:8px;vertical-align:middle">'+avHtml(myAv(),session.name,30)+'</span>تغيير صورتي';if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}}catch(e){}}
+try{new MutationObserver(()=>{avPaint()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+document.addEventListener('change',async ev=>{const t=ev.target;if(!t||t.id!=='li_u')return;const em=(t.value||'').trim().toLowerCase();if(!em)return;try{const{data}=await SB.from('profiles').select('avatar,name').eq('email',em).maybeSingle();let e=document.getElementById('li_av');const card=document.querySelector('.login .card');if(!card)return;if(!e){e=document.createElement('div');e.id='li_av';e.style.cssText='text-align:center;margin-bottom:10px';card.insertBefore(e,card.firstChild)}e.innerHTML=data&&data.avatar?avHtml(data.avatar,data.name,64):''}catch(x){}});
 </script></body></html>
