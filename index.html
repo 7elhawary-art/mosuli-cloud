@@ -1032,7 +1032,7 @@ document.addEventListener('touchend',()=>{if(y0==null)return;const d=dy,a=act;y0
 window.__ptr=go})();
 
 /* auto-update: when a newer build is deployed online, reload (APK reloads fetch the latest online copy) */
-const BUILD_ID="20261130024528";
+const BUILD_ID="20261130024740";
 async function checkUpdate(){try{if(document.hidden)return;const r=await fetch('https://7elhawary-art.github.io/mosuli-cloud/index.html?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/BUILD_ID="([0-9]+)"/);if(m&&m[1]!==BUILD_ID){const a=document.activeElement;if($('#modal')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){setTimeout(checkUpdate,60000);return}try{localStorage.setItem('mos_upd','1');if(session)sessionStorage.setItem('mos_keep','1')}catch(e){}location.reload()}}catch(e){}}
 
 /* native update policy: version.json {versionCode,released,graceDays,apk}; dismissible for graceDays then blocking */
@@ -1136,4 +1136,9 @@ function ntCards(){try{if(typeof session==='undefined'||!session||!window.Mosuli
 window.onAppResume=()=>{try{ntCards();bioSide()}catch(e){}};window.onNotif=r=>{try{setTimeout(ntCards,400)}catch(e){}};
 try{new MutationObserver(ntCards).observe(document.body,{childList:true,subtree:true})}catch(e){}
 function verLine(){try{const A=window.MosuliAndroid;if(!A||!A.getVersionCode)return'';let ps='';const i=ntInfo();if(i){const RS={OK:'مفعّلة',PERMISSION_DENIED:'غير مفعّلة: إذن الإشعارات مرفوض',APP_BLOCKED:'غير مفعّلة: الإشعارات متوقفة للتطبيق',CHANNEL_OFF:'غير مفعّلة: القناة مغلقة'};ps=' · التنبيهات: '+(RS[i.reason]||i.reason)+(i.battery?'':' · البطارية: مقيّدة')}return '<div style="font-size:11px;opacity:.7;margin-top:4px;font-weight:400">نسخة التطبيق '+A.getVersionCode()+ps+'</div>'}catch(e){return''}}
+
+/* notification tones (APK) */
+const TONES=['رنين كلاسيكي','بخّة عطر أ','بخّة عطر ب','بخّة عطر ج'];
+function toneCard(){try{if(typeof session==='undefined'||!session||!window.MosuliAndroid||!MosuliAndroid.getNotifTone)return;if(!/settings/.test(location.hash)){return}const c=document.querySelector('.content');if(!c)return;let box=document.getElementById('tn-box');const cur=MosuliAndroid.getNotifTone();const h=TONES.map((t,i)=>'<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #2a2a2a"><label style="flex:1;display:flex;align-items:center;gap:8px"><input type="radio" name="tn" value="'+i+'"'+(i===cur?' checked':'')+'> '+t+(i===1?' <span class="note">(الافتراضي)</span>':'')+'</label><button class="btn ghost sm" data-p="'+i+'">▶ تشغيل</button></div>').join('');if(box&&box.dataset.h===h)return;if(!box){box=document.createElement('div');box.id='tn-box';box.className='card';box.style.marginBottom='10px';const ref=document.getElementById('nt-box');if(ref)ref.insertAdjacentElement('afterend',box);else c.insertBefore(box,c.firstChild)}box.dataset.h=h;box.innerHTML='<h3>نغمات الإشعارات</h3><div class="note" style="margin:4px 0">الصوت اللي يظهر لما يجيلك إشعار والتطبيق مقفول.</div>'+h;box.querySelectorAll('input[name=tn]').forEach(r=>r.onchange=()=>{MosuliAndroid.setNotifTone(+r.value);MosuliAndroid.previewNotifTone(+r.value);toast('تم اختيار النغمة')});box.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>MosuliAndroid.previewNotifTone(+b.dataset.p))}catch(e){}}
+try{new MutationObserver(toneCard).observe(document.body,{childList:true,subtree:true})}catch(e){}
 </script></body></html>
