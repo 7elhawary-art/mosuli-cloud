@@ -1214,6 +1214,7 @@ A.stPerm=async(id,k,on)=>{const p=profiles.find(x=>x.id===id);if(!p)return;let p
  if(window.__mosMusic)return;window.__mosMusic=1;
  var NAMES=['سكينة الرياض','عود وقانون','ناي الفيوم','ناي صوفي','ليالي المغرب'];
  var AN=window.MosuliAndroid;var web=!(AN&&AN.musicPlay);var A=AN;
+ if(web)return;
  if(web){
   var cur=null,curT=-1;
   var wst={track:+(localStorage.getItem('mos_mus_t')||0),vol:parseFloat(localStorage.getItem('mos_mus_v')||'0.35'),muted:localStorage.getItem('mos_mus_m')==='1',playing:false};
