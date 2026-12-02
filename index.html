@@ -1417,16 +1417,31 @@ A.reoWa=id=>{const c=byId(db.customers,id);if(!c)return;let d=String(c.phone||''
  const u='https://wa.me/'+d+'?text='+encodeURIComponent(m);try{if(window.MosuliAndroid&&MosuliAndroid.openUrl)MosuliAndroid.openUrl(u);else window.open(u,'_blank','noopener')}catch(e){}};
 try{const _cr=PAGES.customers.render;PAGES.customers.render=function(){let h=_cr.apply(this,arguments);try{const c=reorderCard();const i=h.indexOf('<div class="bar">');h=i>=0?h.slice(0,i)+c+h.slice(i):h+c}catch(e){}return h}}catch(e){}
 try{const st=document.createElement('style');st.textContent='a.btn.sm{white-space:nowrap;flex:none}';document.head.appendChild(st)}catch(e){}
+
+/* diagnostics: patch stamp, step trace, fresh-load guard */
+const MOS_PATCH='P3-1202-2345';
+window.__tr=[];function trc(x){try{window.__tr.push(x);if(window.__tr.length>12)window.__tr.shift()}catch(e){}}
+function trs(){return window.__tr.join(' ')}
+try{const a=SB.auth,_sp=a.signInWithPassword.bind(a);a.signInWithPassword=async function(){trc('auth?');try{const r=await _sp.apply(null,arguments);trc(r&&r.error?'auth:'+(r.error.status||'err'):'auth:ok');return r}catch(e){trc('auth:throw');throw e}};
+ const _rp=SB.rpc.bind(SB);SB.rpc=function(n){const p=_rp.apply(null,arguments);try{if(n==='admin_login_gate'){trc('gate?');Promise.resolve(p).then(r=>trc(r&&r.error?'gate:err':(r&&r.data&&r.data.locked?'gate:LOCKED':'gate:ok')),()=>trc('gate:throw'))}}catch(e){}return p}}catch(e){}
+try{const _en=enter;enter=async function(){trc('enter?');try{const r=await _en.apply(this,arguments);trc(session?'enter:ok':'enter:nosession');return r}catch(e){trc('enter:throw '+String(e&&e.message||e).slice(0,40));throw e}}}catch(e){}
+try{const _ob=window.onBio;window.onBio=function(r){trc('bio:'+(r&&r.op)+':'+(r&&r.ok?'ok':String(r&&r.err||'fail')));return _ob.apply(this,arguments)}}catch(e){}
+try{const bx=document.createElement('div');bx.style.cssText='position:fixed;bottom:3px;left:0;right:0;text-align:center;font-size:10px;opacity:.5;pointer-events:none;z-index:99999;color:#c9a85c';bx.textContent='v20261130162529 · '+MOS_PATCH;(document.body||document.documentElement).appendChild(bx)}catch(e){}
+try{if(!sessionStorage.getItem('mos_fresh')){sessionStorage.setItem('mos_fresh','1');fetch('https://7elhawary-art.github.io/mosuli-cloud/index.html?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/MOS_PATCH='([^']+)'/);if(m&&m[1]!==MOS_PATCH){sessionStorage.setItem('mos_fresh','2');location.replace(location.pathname+'?r='+Date.now())}}).catch(()=>{})}}catch(e){}
 /* sign-in safety: never fail silently, show progress, time out visibly */
-try{const _lgn=A.login;let busyLg=false;A.login=async function(){
+try{const _lgn=A.login;let busyLg=false;const WAIT=()=>L('جارٍ الدخول...','Signing in...');
+ const addTr=()=>{const er=document.getElementById('lerr');if(er&&er.textContent&&er.textContent!==WAIT()&&er.textContent.indexOf(' [')<0)er.textContent+=' ['+trs()+']'};
+ A.login=async function(){
  if(busyLg)return;busyLg=true;const er0=document.getElementById('lerr');
- if(er0)er0.textContent=L('جارٍ الدخول...','Signing in...');
+ if(er0)er0.textContent=WAIT();
  let to;try{
   await Promise.race([_lgn.apply(this,arguments),new Promise((_,rj)=>{to=setTimeout(()=>rj(new Error('TIMEOUT')),30000)})]);
   const er=document.getElementById('lerr');
-  if(er&&er.textContent===L('جارٍ الدخول...','Signing in...'))er.textContent=L('تعذر الدخول، حاول مرة أخرى','Could not sign in, please try again');
- }catch(e){const er=document.getElementById('lerr');const m=String(e&&e.message||e);
-  if(er)er.textContent=m==='TIMEOUT'?L('الاتصال بطيء أو منقطع. تأكد من الإنترنت وحاول مرة أخرى.','The connection is slow or offline. Check your internet and try again.'):/fetch|network|load failed/i.test(m)?L('تعذر الاتصال بالسيرفر. تأكد من الإنترنت وحاول مرة أخرى.','Could not reach the server. Check your internet and try again.'):L('حدث خطأ أثناء الدخول، حاول مرة أخرى.','Something went wrong while signing in. Please try again.')+' ('+m.slice(0,80)+')'}
+  if(er&&er.textContent===WAIT())er.textContent=L('تعذر الدخول، حاول مرة أخرى','Could not sign in, please try again');
+  addTr();
+ }catch(e){const er=document.getElementById('lerr');const m=String(e&&e.message||e);trc('login:fail');
+  if(er)er.textContent=m==='TIMEOUT'?L('الاتصال بطيء أو منقطع. تأكد من الإنترنت وحاول مرة أخرى.','The connection is slow or offline. Check your internet and try again.'):/fetch|network|load failed/i.test(m)?L('تعذر الاتصال بالسيرفر. تأكد من الإنترنت وحاول مرة أخرى.','Could not reach the server. Check your internet and try again.'):L('حدث خطأ أثناء الدخول، حاول مرة أخرى.','Something went wrong while signing in. Please try again.')+' ('+m.slice(0,80)+')';
+  addTr()}
  finally{clearTimeout(to);busyLg=false}}}catch(e){}
 /* English display layer: translates leftover Arabic UI text when the app language is English */
 (function(){
