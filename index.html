@@ -937,13 +937,13 @@ function fromRows(rows){const d=seed();ARR.forEach(c=>d[c]=[]);d.users=[];
 async function fetchAll(){let all=[],from=0;for(;;){const{data,error}=await SB.from('records').select('*').range(from,from+999);if(error)throw error;all=all.concat(data);if(data.length<1000)break;from+=1000}return all}
 async function loadProfiles(){const{data}=await SB.from('profiles').select('*').order('created_at');profiles=data||[];
  db.users=profiles.map(p=>({id:p.id,username:p.email,name:p.name||p.email,role:(p.role==='admin'||p.role==='owner')?'admin':'employee',rk:p.role,active:!!p.approved,perms:p.perms||[],mods:(p.role==='admin'||p.role==='owner')?MODS.filter(m=>m!=='settings'):(p.perms||[]).filter(m=>MODS.includes(m)&&m!=='settings')}))}
-let fastBoot=false;async function cloudLoad(){let rows=null;fastBoot=false;try{const c=JSON.parse(localStorage.getItem('mos_rc')||'null');if(c&&session&&c.u===session.id&&c.rows&&c.rows.length&&c.ls&&Date.now()-c.t<432e5){rows=c.rows;lastSeen=c.ls;fastBoot=true}}catch(e){}if(!rows)rows=await fetchAll();
+let fastBoot=false;async function cloudLoad(){let rows=null;fastBoot=false;try{const c=JSON.parse(localStorage.getItem('mos_rc')||'null');if(c&&session&&c.e==='E2'&&c.u===session.id&&c.rows&&c.rows.length&&c.ls&&Date.now()-c.t<432e5){rows=c.rows;lastSeen=c.ls;fastBoot=true}}catch(e){}if(!rows)rows=await fetchAll();
  if(!rows.length){db=seed();db.users=[];ARR.forEach(c=>{});lang=localStorage.getItem('mosuli_lang')||'ar';db.settings.lang=lang;snap={};await pushAll(true);}
  else{db=fromRows(rows);snap={};rows.forEach(r=>{if(!r.deleted)snap[r.collection+'/'+r.id]=JSON.stringify(r.data)});lastSeen=rows.reduce((a,r)=>r.updated_at>a?r.updated_at:a,lastSeen);
   // normalize snapshot to what we would push
   const cur=rowsOf();for(const k in cur){if(snap[k]!==undefined)snap[k]=JSON.stringify(withC(k,cur[k].data))}}
  applyLang();await loadProfiles();if(fastBoot)setTimeout(poll,60);setTimeout(saveRowsCache,3000)}
-let cacheDirty=false;function saveRowsCache(){try{if(!session)return;const cur=rowsOf();const rows=Object.keys(cur).filter(k=>k.slice(0,5)!=='meta/'||true).map(k=>({collection:cur[k].collection,id:cur[k].id,data:withC(k,cur[k].data),deleted:false}));localStorage.setItem('mos_rc',JSON.stringify({u:session.id,t:Date.now(),ls:lastSeen,rows}));cacheDirty=false}catch(e){}}
+let cacheDirty=false;function saveRowsCache(){try{if(!session)return;const cur=rowsOf();const rows=Object.keys(cur).filter(k=>k.slice(0,5)!=='meta/'||true).map(k=>({collection:cur[k].collection,id:cur[k].id,data:withC(k,cur[k].data),deleted:false}));localStorage.setItem('mos_rc',JSON.stringify({e:'E2',u:session.id,t:Date.now(),ls:lastSeen,rows}));cacheDirty=false}catch(e){}}
 setInterval(()=>{if(cacheDirty)saveRowsCache()},45000);
 function withC(k,data){return{...data,_c:cmeta[k]||(cmeta[k]=Date.now()+Math.random())}}
 async function pushAll(force){if(pushing){pending=true;return}pushing=true;try{
@@ -1419,7 +1419,7 @@ try{const _cr=PAGES.customers.render;PAGES.customers.render=function(){let h=_cr
 try{const st=document.createElement('style');st.textContent='a.btn.sm{white-space:nowrap;flex:none}';document.head.appendChild(st)}catch(e){}
 
 /* diagnostics: patch stamp, step trace, fresh-load guard */
-const MOS_PATCH='P5-1203-0010';
+const MOS_PATCH='P6-1203-0040';
 window.__tr=[];function trc(x){try{window.__tr.push(x);if(window.__tr.length>12)window.__tr.shift()}catch(e){}}
 function trs(){return window.__tr.join(' ')}
 try{const a=SB.auth,_sp=a.signInWithPassword.bind(a);a.signInWithPassword=async function(){trc('auth?');try{const r=await _sp.apply(null,arguments);trc(r&&r.error?'auth:'+(r.error.status||'err'):'auth:ok');return r}catch(e){trc('auth:throw');throw e}};
